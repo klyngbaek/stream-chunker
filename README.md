@@ -12,14 +12,38 @@ A transform stream which chunks incoming data into `chunkSize` byte chunks.
 npm install stream-chunker
 ```
 
-Requires Node.js 22 or later. Version 1.x supports older Node.js versions.
-TypeScript declarations are included.
+Requires Node.js 22.12 or later. Version 1.x supports older Node.js versions.
+
+## Usage
+
+stream-chunker is an ES module, written in TypeScript. Type declarations are
+included, so there's nothing extra to install for TypeScript.
+
+```javascript
+import chunker from 'stream-chunker';
+// or by name:
+import { createChunker } from 'stream-chunker';
+```
+
+CommonJS code can `require()` it too; Node.js loads ES modules from
+`require()` since 22.12, and the function is returned directly:
+
+```javascript
+const chunker = require('stream-chunker');
+```
+
+Node.js 22.12 prints an "experimental feature" warning when you do this;
+later 22.x releases don't.
+
+In TypeScript, the options type is exported as `ChunkerOptions`:
+
+```typescript
+import { createChunker, type ChunkerOptions } from 'stream-chunker';
+```
 
 ## API
 
-#### `const chunker = require('stream-chunker')(chunkSize, [opts])`
-
-Also available as `import chunker from 'stream-chunker'`.
+#### `chunker(chunkSize, [options])`
 
 Returns a new chunker, a [`stream.Transform`](https://nodejs.org/api/stream.html#class-streamtransform).
 You can write data into the chunker, and regardless of how the incoming data is
@@ -31,7 +55,7 @@ throws an `ERR_INVALID_ARG_TYPE` error.
 
 - `chunkSize`: `number` - Size in bytes of the desired chunks. Must be a
   positive integer, otherwise a `RangeError` is thrown.
-- `opts`
+- `options`
     - `flush`: `boolean` - Optional. Emit the incomplete final chunk when the
       stream ends. Default is `false`, which drops it.
     - `align`: `boolean` - Optional. Zero-pad the incomplete final chunk to
@@ -110,12 +134,12 @@ await pipeline(
 ## Full Working Example
 
 ```javascript
-const { Readable } = require('node:stream');
-const chunker = require('stream-chunker');
+import { Readable } from 'node:stream';
+import chunker from 'stream-chunker';
 
 // Create a sample input stream which emits 10 byte pieces
 const text = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.';
-const input = Readable.from(text.match(/.{1,10}/g));
+const input = Readable.from(text.match(/.{1,10}/g) ?? []);
 
 // Create a chunker which emits 16 byte chunks, including the final
 // incomplete one
@@ -123,11 +147,29 @@ const chunks = chunker(16, { flush: true });
 
 chunks.on('data', (chunk) => {
     // notice the last chunk is the flushed data
-    console.log('Chunk: ' + chunk);
+    console.log(`Chunk: ${chunk.toString()}`);
 });
 
 input.pipe(chunks);
 ```
+
+## Development
+
+The source is in `src/index.ts`; it's compiled to `dist/` for publishing.
+Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
+
+| Script                 | What it does                                        |
+| ---------------------- | --------------------------------------------------- |
+| `npm test`             | Run the tests (TypeScript, run directly by Node.js) |
+| `npm run check`        | Everything CI checks: lint, format, types and tests |
+| `npm run build`        | Compile `src/` to `dist/`                           |
+| `npm run test:package` | Build, then test the package the way users load it  |
+| `npm run typecheck`    | Type-check source, tests and example                |
+| `npm run lint`         | ESLint with typescript-eslint                       |
+| `npm run format`       | Format everything with Prettier                     |
+| `npm run coverage`     | Run the tests with a coverage report                |
+
+`npm pack` and `npm publish` build automatically first.
 
 ## License
 
