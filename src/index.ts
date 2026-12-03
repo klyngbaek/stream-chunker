@@ -29,9 +29,14 @@ export interface ChunkerOptions {
  * @returns A transform stream.
  * @throws {RangeError} If `chunkSize` is not a positive integer.
  */
-export function createChunker(chunkSize: number, options: ChunkerOptions = {}): Transform {
+export function createChunker(
+    chunkSize: number,
+    options: ChunkerOptions = {},
+): Transform {
     if (!Number.isSafeInteger(chunkSize) || chunkSize <= 0) {
-        throw new RangeError(`chunkSize must be a positive integer, got ${String(chunkSize)}`);
+        throw new RangeError(
+            `chunkSize must be a positive integer, got ${String(chunkSize)}`,
+        );
     }
 
     const { flush = false, align = false, encoding } = options;
@@ -57,7 +62,12 @@ export function createChunker(chunkSize: number, options: ChunkerOptions = {}): 
 
             // complete the pending chunk first, if there is one
             if (pending) {
-                const copied = data.copy(pending, pendingLength, 0, chunkSize - pendingLength);
+                const copied = data.copy(
+                    pending,
+                    pendingLength,
+                    0,
+                    chunkSize - pendingLength,
+                );
                 pendingLength += copied;
                 offset = copied;
                 if (pendingLength < chunkSize) {
