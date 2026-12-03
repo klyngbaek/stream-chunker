@@ -1,43 +1,44 @@
-var Chunker = require('../index.js');
-var test = require('tape');
-var chunky = require('chunky');
+'use strict';
 
-test('Test back-to-back float encoding', function (t) {
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const Chunker = require('../index.js');
+const { collect } = require('./helpers/collect.js');
 
-    t.plan(500);
+// split a buffer into randomly sized pieces to simulate arbitrary writes
+function splitRandomly(buffer) {
+    const pieces = [];
+    for (let i = 0; i < buffer.length;) {
+        const size = 1 + Math.floor(Math.random() * 40);
+        pieces.push(buffer.subarray(i, i + size));
+        i += size;
+    }
+    return pieces;
+}
 
-    var buffer = Buffer.alloc(16*100);
-    for (var i=0 ; i<100 ; i++) {
-        buffer.writeFloatBE(i/8, i*16+0);
-        buffer.writeFloatBE(-i*4, i*16+4);
-        buffer.writeFloatBE(i*2, i*16+8);
-        buffer.writeFloatBE(-i, i*16+12);
+test('back-to-back floats survive arbitrary write boundaries', async () => {
+    const input = Buffer.alloc(16 * 100);
+    for (let i = 0; i < 100; i++) {
+        input.writeFloatBE(i / 8, i * 16 + 0);
+        input.writeFloatBE(-i * 4, i * 16 + 4);
+        input.writeFloatBE(i * 2, i * 16 + 8);
+        input.writeFloatBE(-i, i * 16 + 12);
     }
 
-    var chunks = chunky(buffer);
+    const chunker = Chunker(16);
+    const result = collect(chunker);
+    for (const piece of splitRandomly(input)) {
+        chunker.write(piece);
+    }
+    chunker.end();
 
-    var chunker = Chunker(16);
-    
-    var k=0;
-
-    chunker.on('data', function (data) {
-        t.equals(data.length, 16, 'Chunk size correct');
-
-        var a = data.readFloatBE(0);
-        var b = data.readFloatBE(4);
-        var c = data.readFloatBE(8);
-        var d = data.readFloatBE(12);
-
-        t.equals(a, k/8, 'First float correctly parsed');
-        t.equals(b, -k*4, 'Second float correctly parsed');
-        t.equals(c, k*2, 'Third float correctly parsed');
-        t.equals(d, -k, 'Fourth float correctly parsed');
-
-        k++;
+    const chunks = await result;
+    assert.equal(chunks.length, 100);
+    chunks.forEach((data, k) => {
+        assert.equal(data.length, 16, 'chunk size');
+        assert.equal(data.readFloatBE(0), k / 8, 'first float');
+        assert.equal(data.readFloatBE(4), -k * 4, 'second float');
+        assert.equal(data.readFloatBE(8), k * 2, 'third float');
+        assert.equal(data.readFloatBE(12), -k, 'fourth float');
     });
-
-    for (var j=0 ; j<chunks.length ; j++) {
-        chunker.write(chunks[j]);
-    }
-
 });
