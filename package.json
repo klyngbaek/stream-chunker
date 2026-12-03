@@ -2,11 +2,14 @@
   "name": "stream-chunker",
   "version": "1.2.8",
   "description": "A transform stream which chunks incoming data into chunkSize byte chunks",
-  "main": "index.js",
+  "main": "dist/index.js",
   "scripts": {
-    "test": "npm run lint && node --test test/*.js",
+    "test": "npm run lint && node --test test/*.test.ts",
     "lint": "eslint .",
-    "coverage": "node --test --experimental-test-coverage test/*.js"
+    "coverage": "node --test --experimental-test-coverage test/*.test.ts",
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "typecheck": "tsc",
+    "prepack": "npm run build"
   },
   "keywords": [
     "stream",
@@ -23,8 +26,10 @@
   "license": "MIT",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.7",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "typescript": "^7.0.2"
   },
   "repository": {
     "type": "git",
@@ -34,19 +39,21 @@
     "url": "https://github.com/klyngbaek/stream-chunker/issues"
   },
   "homepage": "https://github.com/klyngbaek/stream-chunker",
-  "files": [
-    "index.js",
-    "index.d.ts"
-  ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.12"
   },
-  "types": "index.d.ts",
+  "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.js"
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
     },
     "./package.json": "./package.json"
-  }
+  },
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "src"
+  ]
 }

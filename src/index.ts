@@ -3,30 +3,37 @@
  * @author Kristian Lyngbaek
  * @module stream-chunker
  */
-'use strict';
 
-const { Transform } = require('node:stream');
+import { Transform } from 'node:stream';
+
+/** Options for {@link createChunker}. */
+export interface ChunkerOptions {
+    /** Emit the incomplete final chunk when the stream ends. Default `false`. */
+    flush?: boolean;
+    /** Zero-pad the final chunk to `chunkSize` bytes. Implies `flush`. Default `false`. */
+    align?: boolean;
+    /** Emit strings in this encoding instead of Buffers. */
+    encoding?: BufferEncoding;
+}
 
 /**
- * Returns a transform stream which chunks incoming data into chunkSize byte
- * chunks.
- * @param  {number}  chunkSize               Size of chunks in bytes
- * @param  {object}  [opts]
- * @param  {boolean} [opts.flush=false]      Emit the incomplete final chunk
- *                                           on stream end
- * @param  {boolean} [opts.align=false]      Zero-pad the final chunk to
- *                                           chunkSize. Implies flush.
- * @param  {string}  [opts.encoding]         Emit strings in this encoding
- * @return {Transform}                       A transform stream
- * @throws {RangeError}                      If chunkSize is not a positive
- *                                           integer
+ * Returns a transform stream which chunks incoming data into `chunkSize`
+ * byte chunks.
+ *
+ * Emitted chunks never share memory with the written data: a buffer can be
+ * reused as soon as its write callback has been called.
+ *
+ * @param chunkSize - Size of chunks in bytes.
+ * @param options - See {@link ChunkerOptions}.
+ * @returns A transform stream.
+ * @throws {RangeError} If `chunkSize` is not a positive integer.
  */
-function createChunker(chunkSize, { flush = false, align = false, encoding } = {}) {
-
+export function createChunker(chunkSize: number, options: ChunkerOptions = {}): Transform {
     if (!Number.isSafeInteger(chunkSize) || chunkSize <= 0) {
-        throw new RangeError(
-            `chunkSize must be a positive integer, got ${String(chunkSize)}`);
+        throw new RangeError(`chunkSize must be a positive integer, got ${String(chunkSize)}`);
     }
+
+    const { flush = false, align = false, encoding } = options;
 
     // padding only makes sense if the final chunk is emitted, so align
     // implies flush
@@ -40,17 +47,18 @@ function createChunker(chunkSize, { flush = false, align = false, encoding } = {
     // Bytes left over from earlier writes that did not fill a whole chunk.
     // Allocated with allocUnsafe: bytes past pendingLength are never emitted
     // without being overwritten or zero-filled first.
-    let pending = null;
+    // pending is only set while at least one byte is pending.
+    let pending: Buffer | undefined;
     let pendingLength = 0;
 
     return new Transform({
         encoding,
 
-        transform(data, _encoding, callback) {
+        transform(data: Buffer, _encoding, callback) {
             let offset = 0;
 
             // complete the pending chunk first, if there is one
-            if (pendingLength > 0) {
+            if (pending) {
                 const copied = data.copy(pending, pendingLength, 0, chunkSize - pendingLength);
                 pendingLength += copied;
                 offset = copied;
@@ -59,7 +67,7 @@ function createChunker(chunkSize, { flush = false, align = false, encoding } = {
                     return;
                 }
                 this.push(pending);
-                pending = null;
+                pending = undefined;
                 pendingLength = 0;
             }
 
@@ -80,7 +88,7 @@ function createChunker(chunkSize, { flush = false, align = false, encoding } = {
         },
 
         flush(callback) {
-            if (emitFinalChunk && pendingLength > 0) {
+            if (emitFinalChunk && pending) {
                 if (align) {
                     pending.fill(0, pendingLength);
                     this.push(pending);
@@ -89,9 +97,12 @@ function createChunker(chunkSize, { flush = false, align = false, encoding } = {
                 }
             }
             callback();
-        }
+        },
     });
-
 }
 
-module.exports = createChunker;
+export default createChunker;
+
+// Lets CommonJS code use `require('stream-chunker')` as the function itself
+// (Node's require(esm) returns this export instead of the module namespace).
+export { createChunker as 'module.exports' };

@@ -1,14 +1,12 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const Chunker = require('../index.js');
-const { collect } = require('./helpers/collect.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createChunker, type ChunkerOptions } from '../src/index.ts';
+import { collect } from './helpers/collect.ts';
 
 // write each item to a new chunker, end it, and collect every emitted chunk
-function run(chunkSize, opts, writes) {
-    const chunker = Chunker(chunkSize, opts);
-    const result = collect(chunker);
+function run(chunkSize: number, options: ChunkerOptions, writes: string[]): Promise<unknown[]> {
+    const chunker = createChunker(chunkSize, options);
+    const result = collect<unknown>(chunker);
     for (const data of writes) {
         chunker.write(data);
     }

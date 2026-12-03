@@ -1,14 +1,12 @@
-'use strict';
-
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const Chunker = require('../index.js');
-const { collect } = require('./helpers/collect.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createChunker } from '../src/index.ts';
+import { collect } from './helpers/collect.ts';
 
 // split a buffer into randomly sized pieces to simulate arbitrary writes
-function splitRandomly(buffer) {
-    const pieces = [];
-    for (let i = 0; i < buffer.length;) {
+function splitRandomly(buffer: Buffer): Buffer[] {
+    const pieces: Buffer[] = [];
+    for (let i = 0; i < buffer.length; ) {
         const size = 1 + Math.floor(Math.random() * 40);
         pieces.push(buffer.subarray(i, i + size));
         i += size;
@@ -25,7 +23,7 @@ test('back-to-back floats survive arbitrary write boundaries', async () => {
         input.writeFloatBE(-i, i * 16 + 12);
     }
 
-    const chunker = Chunker(16);
+    const chunker = createChunker(16);
     const result = collect(chunker);
     for (const piece of splitRandomly(input)) {
         chunker.write(piece);
