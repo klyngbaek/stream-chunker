@@ -21,7 +21,7 @@ module.exports = function (chunkSize, opts) {
 
     // buffer to store the last few bytes of incoming data
     // if it does not divide evenly into chunkSize
-    var buffer = new Buffer(0);
+    var buffer = Buffer.alloc(0);
 
     var transformOpts = {
         encoding: encoding,
@@ -35,10 +35,10 @@ module.exports = function (chunkSize, opts) {
         var remainder = totalLength % chunkSize;
         var cutoff = totalLength - remainder;
         for (var i=0 ; i<cutoff ; i+=chunkSize) {
-            var chunk = allData.slice(i, i+chunkSize);
+            var chunk = allData.subarray(i, i+chunkSize);
             this.push(chunk);
         }
-        buffer = allData.slice(cutoff, totalLength);
+        buffer = allData.subarray(cutoff, totalLength);
         next();
     };
 
@@ -47,8 +47,7 @@ module.exports = function (chunkSize, opts) {
         flushFunction = function (next) {
 
             if (opts.align && buffer.length > 0) {
-                var remaining = new Buffer(chunkSize - buffer.length);
-                remaining.fill(0);
+                var remaining = Buffer.alloc(chunkSize - buffer.length);
                 buffer = Buffer.concat([ buffer, remaining ], chunkSize);
             }
 

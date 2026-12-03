@@ -6,7 +6,7 @@ test('Test back-to-back float encoding', function (t) {
 
     t.plan(500);
 
-    var buffer = new Buffer(16*100);
+    var buffer = Buffer.alloc(16*100);
     for (var i=0 ; i<100 ; i++) {
         buffer.writeFloatBE(i/8, i*16+0);
         buffer.writeFloatBE(-i*4, i*16+4);
