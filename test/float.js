@@ -11,7 +11,7 @@ test('Test back-to-back float encoding', function (t) {
         buffer.writeFloatBE(i/8, i*16+0);
         buffer.writeFloatBE(-i*4, i*16+4);
         buffer.writeFloatBE(i*2, i*16+8);
-        buffer.writeFloatBE(-i, i*16|+12);
+        buffer.writeFloatBE(-i, i*16+12);
     }
 
     var chunks = chunky(buffer);
