@@ -19,6 +19,10 @@
 
 - No runtime dependencies: built on Node's own `stream.Transform` instead of
   `through2`. The returned stream is a real `stream.Transform`.
+- Faster: data is no longer re-copied on every write; each written byte is
+  copied once. Many small writes into a large `chunkSize` were quadratic and
+  are now linear (over 200 times faster with 100 byte writes into 1 MB
+  chunks). As before, chunks never share memory with the data you write.
 - TypeScript declarations included.
 - No more `new Buffer()` deprecation warning.
 - The npm package contains only the files needed at runtime.

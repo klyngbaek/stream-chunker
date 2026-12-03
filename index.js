@@ -32,30 +32,60 @@ function createChunker(chunkSize, { flush = false, align = false, encoding } = {
     // implies flush
     const emitFinalChunk = flush || align;
 
-    // bytes left over from the last write that did not fill a whole chunk
-    let pending = Buffer.alloc(0);
+    // The chunker never keeps or emits references to the written data, because
+    // the caller may reuse its buffer once a write's callback has been called.
+    // Each written byte is copied once: into pending, or into a per-write
+    // copy that whole chunks are views of.
+    //
+    // Bytes left over from earlier writes that did not fill a whole chunk.
+    // Allocated with allocUnsafe: bytes past pendingLength are never emitted
+    // without being overwritten or zero-filled first.
+    let pending = null;
+    let pendingLength = 0;
 
     return new Transform({
         encoding,
 
         transform(data, _encoding, callback) {
-            const allData = Buffer.concat([pending, data]);
-            const cutoff = allData.length - (allData.length % chunkSize);
-            for (let i = 0; i < cutoff; i += chunkSize) {
-                this.push(allData.subarray(i, i + chunkSize));
+            let offset = 0;
+
+            // complete the pending chunk first, if there is one
+            if (pendingLength > 0) {
+                const copied = data.copy(pending, pendingLength, 0, chunkSize - pendingLength);
+                pendingLength += copied;
+                offset = copied;
+                if (pendingLength < chunkSize) {
+                    callback();
+                    return;
+                }
+                this.push(pending);
+                pending = null;
+                pendingLength = 0;
             }
-            pending = allData.subarray(cutoff);
+
+            // whole chunks: copy them all at once, then push views of the copy
+            const cutoff = data.length - ((data.length - offset) % chunkSize);
+            if (cutoff > offset) {
+                const owned = Buffer.from(data.subarray(offset, cutoff));
+                for (let i = 0; i < owned.length; i += chunkSize) {
+                    this.push(owned.subarray(i, i + chunkSize));
+                }
+            }
+
+            if (cutoff < data.length) {
+                pending = Buffer.allocUnsafe(chunkSize);
+                pendingLength = data.copy(pending, 0, cutoff);
+            }
             callback();
         },
 
         flush(callback) {
-            if (emitFinalChunk && pending.length > 0) {
+            if (emitFinalChunk && pendingLength > 0) {
                 if (align) {
-                    const padded = Buffer.alloc(chunkSize);
-                    pending.copy(padded);
-                    this.push(padded);
-                } else {
+                    pending.fill(0, pendingLength);
                     this.push(pending);
+                } else {
+                    this.push(pending.subarray(0, pendingLength));
                 }
             }
             callback();

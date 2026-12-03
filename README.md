@@ -54,6 +54,14 @@ exactly `chunkSize` bytes. Also, reading with async iteration or `read()` may
 join buffered string chunks together; listen for `'data'` events if you need
 each chunk separately. Buffer chunks always keep their boundaries.
 
+## Buffer reuse
+
+Emitted chunks never share memory with the data you write: the chunker copies
+each written byte once. You can reuse or modify a `Buffer`, TypedArray or
+`DataView` as soon as its write's callback has been called, for example when
+calling `fs.read()` into the same buffer in a loop. Before the callback, the
+stream may still be holding the data in its queue.
+
 ## Simple Example
 
 ```javascript
