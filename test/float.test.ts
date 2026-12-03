@@ -6,7 +6,7 @@ import { collect } from './helpers/collect.ts';
 // split a buffer into randomly sized pieces to simulate arbitrary writes
 function splitRandomly(buffer: Buffer): Buffer[] {
     const pieces: Buffer[] = [];
-    for (let i = 0; i < buffer.length; ) {
+    for (let i = 0; i < buffer.length;) {
         const size = 1 + Math.floor(Math.random() * 40);
         pieces.push(buffer.subarray(i, i + size));
         i += size;

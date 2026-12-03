@@ -32,18 +32,18 @@ throws an `ERR_INVALID_ARG_TYPE` error.
 - `chunkSize`: `number` - Size in bytes of the desired chunks. Must be a
   positive integer, otherwise a `RangeError` is thrown.
 - `opts`
-  - `flush`: `boolean` - Optional. Emit the incomplete final chunk when the
-    stream ends. Default is `false`, which drops it.
-  - `align`: `boolean` - Optional. Zero-pad the incomplete final chunk to
-    `chunkSize` bytes. Implies `flush`. Default is `false`.
-  - `encoding`: `string` - Optional. Emit strings in this encoding instead of
-    Buffers. Must be a valid Buffer encoding, such as `utf8` or `ascii`.
+    - `flush`: `boolean` - Optional. Emit the incomplete final chunk when the
+      stream ends. Default is `false`, which drops it.
+    - `align`: `boolean` - Optional. Zero-pad the incomplete final chunk to
+      `chunkSize` bytes. Implies `flush`. Default is `false`.
+    - `encoding`: `string` - Optional. Emit strings in this encoding instead of
+      Buffers. Must be a valid Buffer encoding, such as `utf8` or `ascii`.
 
 How `flush` and `align` handle an incomplete final chunk, for example writing
 `'12345'` with a `chunkSize` of 4:
 
 | `flush` | `align` | Chunks emitted              |
-|---------|---------|-----------------------------|
+| ------- | ------- | --------------------------- |
 | `false` | `false` | `'1234'` (`'5'` is dropped) |
 | `true`  | `false` | `'1234'`, `'5'`             |
 | any     | `true`  | `'1234'`, `'5\0\0\0'`       |
@@ -103,7 +103,7 @@ import chunker from 'stream-chunker';
 await pipeline(
     fs.createReadStream('/someFile'),
     chunker(16),
-    somethingThatExpects16ByteChunks()
+    somethingThatExpects16ByteChunks(),
 );
 ```
 
@@ -130,4 +130,5 @@ input.pipe(chunks);
 ```
 
 ## License
+
 MIT

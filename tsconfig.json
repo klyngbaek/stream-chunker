@@ -1,28 +1,28 @@
 {
-    // Type-checks everything (source, tests, example) without emitting.
-    // The build uses tsconfig.build.json.
-    "compilerOptions": {
-        "target": "es2023",
-        "lib": ["es2023"],
-        "module": "nodenext",
-        "moduleResolution": "nodenext",
-        "types": ["node"],
+  // Type-checks everything (source, tests, example) without emitting.
+  // The build uses tsconfig.build.json.
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
 
-        "strict": true,
-        "noUncheckedIndexedAccess": true,
-        "noImplicitOverride": true,
-        "noFallthroughCasesInSwitch": true,
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
 
-        // keep files runnable by Node's type stripping, and compilable one
-        // file at a time
-        "verbatimModuleSyntax": true,
-        "erasableSyntaxOnly": true,
-        "declaration": true,
-        "isolatedDeclarations": true,
-        "allowImportingTsExtensions": true,
+    // keep files runnable by Node's type stripping, and compilable one
+    // file at a time
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "declaration": true,
+    "isolatedDeclarations": true,
+    "allowImportingTsExtensions": true,
 
-        "skipLibCheck": true,
-        "noEmit": true
-    },
-    "include": ["src", "test", "example"]
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test", "example"]
 }

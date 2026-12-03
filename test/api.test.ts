@@ -15,9 +15,22 @@ test('returns a stream.Transform', () => {
 
 test('rejects invalid chunk sizes', () => {
     // JavaScript callers can pass anything, so check the runtime validation
-    const sizes = [0, -1, 2.5, NaN, Infinity, '16', undefined, null] as unknown as number[];
+    const sizes = [
+        0,
+        -1,
+        2.5,
+        NaN,
+        Infinity,
+        '16',
+        undefined,
+        null,
+    ] as unknown as number[];
     for (const size of sizes) {
-        assert.throws(() => createChunker(size), RangeError, `chunkSize ${String(size)}`);
+        assert.throws(
+            () => createChunker(size),
+            RangeError,
+            `chunkSize ${String(size)}`,
+        );
     }
 });
 
@@ -67,7 +80,9 @@ test('accepts Uint8Array input', async () => {
 test('chunks TypedArrays and DataViews by their raw bytes', async () => {
     const bytes = Buffer.from([1, 2, 3, 4, 5, 6]);
     const inputs = [
-        new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + 6)),
+        new Uint16Array(
+            bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + 6),
+        ),
         new DataView(bytes.buffer, bytes.byteOffset, 6),
     ];
     for (const input of inputs) {
@@ -88,7 +103,9 @@ test('chunks TypedArrays and DataViews by their raw bytes', async () => {
 
 test('rejects non-byte input', () => {
     for (const value of [{ a: 1 }, 42, new ArrayBuffer(4)]) {
-        assert.throws(() => createChunker(4).write(value), { code: 'ERR_INVALID_ARG_TYPE' });
+        assert.throws(() => createChunker(4).write(value), {
+            code: 'ERR_INVALID_ARG_TYPE',
+        });
     }
 });
 

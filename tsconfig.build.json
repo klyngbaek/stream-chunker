@@ -1,14 +1,14 @@
 {
-    // Compiles src/ to dist/ for publishing: JavaScript, type declarations
-    // and source maps.
-    "extends": "./tsconfig.json",
-    "compilerOptions": {
-        "noEmit": false,
-        "allowImportingTsExtensions": false,
-        "rootDir": "src",
-        "outDir": "dist",
-        "declarationMap": true,
-        "sourceMap": true
-    },
-    "include": ["src"]
+  // Compiles src/ to dist/ for publishing: JavaScript, type declarations
+  // and source maps.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "declarationMap": true,
+    "sourceMap": true
+  },
+  "include": ["src"]
 }
