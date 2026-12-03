@@ -1,17 +1,16 @@
-'use strict';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import type { Writable } from 'node:stream';
+import { createChunker } from '../src/index.ts';
+import { collect } from './helpers/collect.ts';
 
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const Chunker = require('../index.js');
-const { collect } = require('./helpers/collect.js');
-
-function write(stream, data) {
-    return new Promise((resolve) => stream.write(data, resolve));
+function write(stream: Writable, data: Buffer): Promise<void> {
+    return new Promise((resolve) => stream.write(data, () => resolve()));
 }
 
 test('whole chunks are views of the written buffer (zero-copy)', async () => {
     const input = Buffer.from('abcdefgh');
-    const chunker = Chunker(4);
+    const chunker = createChunker(4);
     const result = collect(chunker);
     chunker.end(input);
     const chunks = await result;
@@ -22,7 +21,7 @@ test('whole chunks are views of the written buffer (zero-copy)', async () => {
 });
 
 test('leftover bytes are copied, so the caller may reuse its buffer', async () => {
-    const chunker = Chunker(4, { flush: true });
+    const chunker = createChunker(4, { flush: true });
     // collect() consumes immediately, so only the chunker's own leftover
     // copy is tested
     const result = collect(chunker);
@@ -42,13 +41,16 @@ test('many small writes into a large chunk are reassembled correctly', async () 
     for (let i = 0; i < input.length; i++) {
         input[i] = i % 251;
     }
-    const chunker = Chunker(chunkSize, { flush: true });
+    const chunker = createChunker(chunkSize, { flush: true });
     const result = collect(chunker);
     for (let i = 0; i < input.length; i += 100) {
         await write(chunker, input.subarray(i, i + 100));
     }
     chunker.end();
     const chunks = await result;
-    assert.deepEqual(chunks.map((c) => c.length), [chunkSize, chunkSize, 123]);
+    assert.deepEqual(
+        chunks.map((c) => c.length),
+        [chunkSize, chunkSize, 123],
+    );
     assert.ok(Buffer.concat(chunks).equals(input));
 });
