@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "npm run lint && node --test test/*.js",
-    "lint": "jshint **.js",
+    "lint": "eslint .",
     "coverage": "node --test --experimental-test-coverage test/*.js"
   },
   "keywords": [
@@ -22,7 +22,9 @@
   "author": "Kristian Lyngbaek",
   "license": "MIT",
   "devDependencies": {
-    "jshint": "^2.9.1",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "loremipstream": "~0.0.3 "
   },
   "repository": {
