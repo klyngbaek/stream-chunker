@@ -1,16 +1,16 @@
-/**
- * @copyright (c) 2014-2026 Kristian Lyngbaek
- * @author Kristian Lyngbaek
- * @module stream-chunker
- */
-
 import { Transform } from 'node:stream';
 
 /** Options for {@link createChunker}. */
 export interface ChunkerOptions {
-    /** Emit the incomplete final chunk when the stream ends. Default `false`. */
+    /**
+     * Emit the incomplete final chunk when the stream ends.
+     * @defaultValue false
+     */
     flush?: boolean;
-    /** Zero-pad the final chunk to `chunkSize` bytes. Implies `flush`. Default `false`. */
+    /**
+     * Zero-pad the final chunk to `chunkSize` bytes. Implies `flush`.
+     * @defaultValue false
+     */
     align?: boolean;
     /** Emit strings in this encoding instead of Buffers. */
     encoding?: BufferEncoding;
@@ -25,8 +25,9 @@ export interface ChunkerOptions {
  *
  * @param chunkSize - Size of chunks in bytes.
  * @param options - See {@link ChunkerOptions}.
- * @returns A transform stream.
- * @throws {RangeError} If `chunkSize` is not a positive integer.
+ * @returns A Transform stream that emits `chunkSize`-byte chunks, as Buffers
+ * or as strings when `encoding` is set.
+ * @throws {@link RangeError} if `chunkSize` is not a positive integer.
  */
 export function createChunker(
     chunkSize: number,

@@ -165,7 +165,7 @@ Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
 | `npm run build`        | Compile `src/` to `dist/`                           |
 | `npm run test:package` | Build, then test the package the way users load it  |
 | `npm run typecheck`    | Type-check source, tests and example                |
-| `npm run lint`         | ESLint with typescript-eslint                       |
+| `npm run lint`         | ESLint with typescript-eslint, plus TSDoc syntax    |
 | `npm run format`       | Format everything with Prettier                     |
 | `npm run coverage`     | Run the tests with a coverage report                |
 
