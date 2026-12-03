@@ -1,5 +1,6 @@
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
+import tsdoc from 'eslint-plugin-tsdoc';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
@@ -33,6 +34,13 @@ export default defineConfig(
                 },
             ],
         },
+    },
+    {
+        // doc comments must be valid TSDoc (https://tsdoc.org): they ship in
+        // dist/index.d.ts and show up in users' editors
+        files: ['**/*.ts'],
+        plugins: { tsdoc },
+        rules: { 'tsdoc/syntax': 'error' },
     },
     {
         // plain JavaScript config files aren't part of the TypeScript project
