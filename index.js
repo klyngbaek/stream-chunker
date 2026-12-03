@@ -1,61 +1,54 @@
 /**
- * @copyright (c) 2014-2015 Kristian Lyngbaek
+ * @copyright (c) 2014-2026 Kristian Lyngbaek
  * @author Kristian Lyngbaek
  * @module stream-chunker
  */
-var through2 = require('through2');
+'use strict';
+
+const { Transform } = require('node:stream');
 
 /**
  * Returns a transform stream which chunks incoming data into chunkSize byte
  * chunks.
- * @param  {integer}    chunkSize   Size of chunks in bytes
- * @param  {boolean}    [flush]     Flush incomplete chunk data on stream end
- *                                  Default is false
- * @return {Stream.Transform}       A transform stream
+ * @param  {number}  chunkSize        Size of chunks in bytes
+ * @param  {object}  [opts]
+ * @param  {boolean} [opts.flush]     Flush incomplete chunk data on stream end
+ * @param  {boolean} [opts.align]     Zero-pad the flushed chunk to chunkSize
+ * @param  {string}  [opts.encoding]  Emit strings in this encoding
+ * @return {Transform}                A transform stream
  */
 module.exports = function (chunkSize, opts) {
 
     if (!opts) opts = {};
-    var flush = opts.flush;
-    var encoding = opts.encoding;
+    const flush = opts.flush;
 
-    // buffer to store the last few bytes of incoming data
-    // if it does not divide evenly into chunkSize
-    var buffer = Buffer.alloc(0);
+    // bytes left over from the last write that did not fill a whole chunk
+    let buffer = Buffer.alloc(0);
 
-    var transformOpts = {
-        encoding: encoding,
-        halfOpen: false,
-        objectMode: false
-    };
+    return new Transform({
+        encoding: opts.encoding,
 
-    var transformFunction = function (data, enc, next) {
-        var allData = Buffer.concat([buffer, data]);
-        var totalLength = allData.length;
-        var remainder = totalLength % chunkSize;
-        var cutoff = totalLength - remainder;
-        for (var i=0 ; i<cutoff ; i+=chunkSize) {
-            var chunk = allData.subarray(i, i+chunkSize);
-            this.push(chunk);
-        }
-        buffer = allData.subarray(cutoff, totalLength);
-        next();
-    };
-
-    var flushFunction;
-    if (flush) {
-        flushFunction = function (next) {
-
-            if (opts.align && buffer.length > 0) {
-                var remaining = Buffer.alloc(chunkSize - buffer.length);
-                buffer = Buffer.concat([ buffer, remaining ], chunkSize);
+        transform(data, enc, next) {
+            const allData = Buffer.concat([buffer, data]);
+            const totalLength = allData.length;
+            const cutoff = totalLength - (totalLength % chunkSize);
+            for (let i = 0; i < cutoff; i += chunkSize) {
+                this.push(allData.subarray(i, i + chunkSize));
             }
-
-            this.push(buffer);
+            buffer = allData.subarray(cutoff, totalLength);
             next();
-        };
-    }
+        },
 
-    return through2(transformOpts, transformFunction, flushFunction);
+        flush(next) {
+            if (flush) {
+                if (opts.align && buffer.length > 0) {
+                    const remaining = Buffer.alloc(chunkSize - buffer.length);
+                    buffer = Buffer.concat([buffer, remaining], chunkSize);
+                }
+                this.push(buffer);
+            }
+            next();
+        }
+    });
 
 };
