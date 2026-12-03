@@ -4,14 +4,16 @@
   "description": "A transform stream which chunks incoming data into chunkSize byte chunks",
   "main": "dist/index.js",
   "scripts": {
-    "test": "npm run lint && node --test test/*.test.ts",
+    "test": "node --test test/*.test.ts",
     "lint": "eslint .",
     "coverage": "node --test --experimental-test-coverage test/*.test.ts",
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "prepack": "npm run build",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:package": "npm run build && node --test test/package/*.test.js",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:package"
   },
   "keywords": [
     "stream",
