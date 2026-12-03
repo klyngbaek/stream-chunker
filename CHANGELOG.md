@@ -10,6 +10,8 @@
   silently buffering all input forever.
 - `align: true` now implies `flush: true`. Previously `align` was silently
   ignored unless `flush` was also set.
+- `opts` must be an object or `undefined`; passing `null` now throws a
+  `TypeError`.
 - The package has an `exports` map, so only the entry point (and
   `package.json`) can be imported.
 

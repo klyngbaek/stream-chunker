@@ -10,6 +10,10 @@ module.exports = [
             ecmaVersion: 'latest',
             sourceType: 'commonjs',
             globals: globals.node
+        },
+        rules: {
+            'no-var': 'error',
+            'prefer-const': 'error'
         }
     }
 ];
