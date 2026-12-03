@@ -10,6 +10,9 @@
   silently buffering all input forever.
 - `align: true` now implies `flush: true`. Previously `align` was silently
   ignored unless `flush` was also set.
+- Whole chunks are now emitted as views of the written `Buffer` instead of
+  copies, like most transform streams. Don't modify a buffer after writing it
+  until consumers are done with its chunks; see "Buffer reuse" in the README.
 - `opts` must be an object or `undefined`; passing `null` now throws a
   `TypeError`.
 - The package has an `exports` map, so only the entry point (and
@@ -19,6 +22,9 @@
 
 - No runtime dependencies: built on Node's own `stream.Transform` instead of
   `through2`. The returned stream is a real `stream.Transform`.
+- Faster: data is no longer re-copied on every write. Many small writes
+  into a large `chunkSize` were quadratic and are now linear (over 200 times
+  faster with 100 byte writes into 1 MB chunks).
 - TypeScript declarations included.
 - No more `new Buffer()` deprecation warning.
 - The npm package contains only the files needed at runtime.

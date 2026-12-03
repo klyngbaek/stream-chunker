@@ -14,6 +14,10 @@ declare namespace createChunker {
 /**
  * Returns a transform stream which chunks incoming data into `chunkSize`
  * byte chunks.
+ *
+ * Whole chunks are emitted as views of the written Buffer, sharing its
+ * memory: don't modify a buffer after writing it until consumers are done
+ * with its chunks.
  * @throws {RangeError} If `chunkSize` is not a positive integer.
  */
 declare function createChunker(chunkSize: number, opts?: createChunker.Options): Transform;

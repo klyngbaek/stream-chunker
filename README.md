@@ -54,6 +54,31 @@ exactly `chunkSize` bytes. Also, reading with async iteration or `read()` may
 join buffered string chunks together; listen for `'data'` events if you need
 each chunk separately. Buffer chunks always keep their boundaries.
 
+## Buffer reuse
+
+For speed, stream-chunker avoids copying data. Like Node's own `PassThrough`
+and most transform streams, it emits whole chunks as views
+([`subarray`](https://nodejs.org/api/buffer.html#bufsubarraystart-end)) of the
+`Buffer` or `Uint8Array` you wrote, sharing its memory. Only bytes that make up
+a chunk spanning several writes are copied.
+
+This means:
+
+- **Don't modify a buffer after writing it** until every consumer is done with
+  the chunks made from it. A write's callback only means the chunker has
+  accepted the data, not that downstream has read it. If you reuse buffers,
+  for example by calling `fs.read()` into the same buffer in a loop, write a
+  copy instead: `chunker.write(Buffer.from(buf))`.
+- **Modifying an emitted chunk modifies the buffer you wrote**, and vice versa.
+- **A chunk keeps the whole written buffer in memory.** If you keep a small
+  chunk from a large write for a long time, store a copy of it with
+  `Buffer.from(chunk)`.
+
+Strings you write are converted to new Buffers first, so none of this applies
+to them.
+
+Version 1.x copied all data, so none of this applied there.
+
 ## Simple Example
 
 ```javascript
