@@ -40,6 +40,28 @@ test('accepts Uint8Array input', async () => {
     assert.deepEqual(chunks.map((c) => [...c]), [[1, 2], [3, 4]]);
 });
 
+test('chunks TypedArrays and DataViews by their raw bytes', async () => {
+    const bytes = Buffer.from([1, 2, 3, 4, 5, 6]);
+    const inputs = [
+        new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + 6)),
+        new DataView(bytes.buffer, bytes.byteOffset, 6)
+    ];
+    for (const input of inputs) {
+        const chunker = Chunker(4, { flush: true });
+        const result = collect(chunker);
+        chunker.end(input);
+        const chunks = await result;
+        assert.deepEqual(chunks.map((c) => [...c]), [[1, 2, 3, 4], [5, 6]],
+            input.constructor.name);
+    }
+});
+
+test('rejects non-byte input', () => {
+    for (const value of [{ a: 1 }, 42, new ArrayBuffer(4)]) {
+        assert.throws(() => Chunker(4).write(value), { code: 'ERR_INVALID_ARG_TYPE' });
+    }
+});
+
 test('multi-byte characters survive string encoding', async () => {
     const input = 'ærø åbø ✓ 🎉';
     const chunker = Chunker(3, { flush: true, encoding: 'utf8' });

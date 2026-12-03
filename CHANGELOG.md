@@ -26,6 +26,8 @@
   into a large `chunkSize` were quadratic and are now linear (over 200 times
   faster with 100 byte writes into 1 MB chunks).
 - TypeScript declarations included.
+- Documented support for writing TypedArrays and `DataView`, and when
+  async iteration can join chunks.
 - No more `new Buffer()` deprecation warning.
 - The npm package contains only the files needed at runtime.
 

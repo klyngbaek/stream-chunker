@@ -25,7 +25,9 @@ Returns a new chunker, a [`stream.Transform`](https://nodejs.org/api/stream.html
 You can write data into the chunker, and regardless of how the incoming data is
 split, the readable side will emit data in `chunkSize` byte chunks. This module
 has no notion of `objectMode`: everything written to this stream must be a
-`string`, `Buffer` or `Uint8Array`.
+`string`, `Buffer`, other TypedArray or `DataView` (see
+[Typed arrays and DataView](#typed-arrays-and-dataview)). Writing anything else
+throws an `ERR_INVALID_ARG_TYPE` error.
 
 - `chunkSize`: `number` - Size in bytes of the desired chunks. Must be a
   positive integer, otherwise a `RangeError` is thrown.
@@ -50,17 +52,48 @@ If the input divides evenly into chunks, no extra chunk is emitted in any case.
 
 When `encoding` is set, multi-byte characters that straddle a chunk boundary
 are emitted with the chunk where they end, so string chunks are not always
-exactly `chunkSize` bytes. Also, reading with async iteration or `read()` may
-join buffered string chunks together; listen for `'data'` events if you need
-each chunk separately. Buffer chunks always keep their boundaries.
+exactly `chunkSize` bytes.
+
+Reading with async iteration (`for await`) or `read()` returns whatever is
+waiting in the stream, which can join several chunks into one: strings on
+every Node.js version, and Buffers on some versions, such as 22. To get exactly
+one chunk at a time, listen for `'data'` events, or `pipe()` or `pipeline()`
+the chunker into a `Writable` stream.
+
+## Typed arrays and DataView
+
+Besides strings and Buffers, you can write any TypedArray (such as `Uint16Array`
+or `Float32Array`) or a `DataView`. The chunker works on their raw bytes, in the
+platform's byte order (little-endian on almost all machines), and emits
+Buffers:
+
+```javascript
+const chunks = chunker(2);
+chunks.on('data', (chunk) => console.log(chunk));
+chunks.end(new Uint16Array([0x0201, 0x0403]));
+// <Buffer 01 02>
+// <Buffer 03 04>
+```
+
+Chunks are cut by byte count, not by element. If `chunkSize` is not a multiple
+of the element size (2 bytes for `Uint16Array`, 4 for `Float32Array`, 8 for
+`Float64Array`), elements are split across chunks. To keep elements whole, use
+a `chunkSize` that is a multiple of the element size. Chunking stays byte-based
+on purpose: like every Node.js stream without `objectMode`, the chunker sees
+and emits bytes, not elements.
+
+A plain `ArrayBuffer` can't be written directly. Wrap it first:
+`chunker.write(new Uint8Array(arrayBuffer))`.
+
+Typed arrays are not copied either; see [Buffer reuse](#buffer-reuse).
 
 ## Buffer reuse
 
 For speed, stream-chunker avoids copying data. Like Node's own `PassThrough`
 and most transform streams, it emits whole chunks as views
 ([`subarray`](https://nodejs.org/api/buffer.html#bufsubarraystart-end)) of the
-`Buffer` or `Uint8Array` you wrote, sharing its memory. Only bytes that make up
-a chunk spanning several writes are copied.
+`Buffer`, TypedArray or `DataView` you wrote, sharing its memory. Only bytes
+that make up a chunk spanning several writes are copied.
 
 This means:
 
