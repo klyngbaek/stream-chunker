@@ -41,5 +41,8 @@
   "bugs": {
     "url": "https://github.com/klyngbaek/stream-chunker/issues"
   },
-  "homepage": "https://github.com/klyngbaek/stream-chunker"
+  "homepage": "https://github.com/klyngbaek/stream-chunker",
+  "files": [
+    "index.js"
+  ]
 }
