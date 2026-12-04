@@ -4,7 +4,7 @@ A transform stream which chunks incoming data into `chunkSize` byte chunks.
 
 [![npm version](https://img.shields.io/npm/v/stream-chunker.svg)](https://www.npmjs.com/package/stream-chunker)
 [![npm downloads](https://img.shields.io/npm/dm/stream-chunker.svg)](https://www.npmjs.com/package/stream-chunker)
-[![CI](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml/badge.svg)](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml)
+[![CI](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml?query=branch%3Amaster)
 
 ## Install
 
