@@ -46,6 +46,19 @@ git-ignored).
 - Relative imports include the `.ts` extension (`'../src/index.ts'`).
 - Type-only imports are marked with `type` (`verbatimModuleSyntax`).
 - Exported functions declare their return type (`isolatedDeclarations`).
+- `types: ["node"]` in `tsconfig.json` is required: since TypeScript 6,
+  `@types` packages aren't included automatically.
+
+## Packaging
+
+- `exports` lists `types` before `default`; TypeScript requires `types`
+  first. Only `.` and `./package.json` are exported.
+- `files` publishes `dist/` and `src/`. `src/` is included so the
+  declaration maps (`dist/*.d.ts.map`) can take editors to the TypeScript
+  source.
+- `prepack` builds `dist/` before every `npm pack` and `npm publish`.
+- Check the published contents with `npm pack --dry-run`: only `dist/`,
+  `src/index.ts`, README, license and package.json.
 
 ## Doc comments
 
@@ -101,12 +114,27 @@ breaking change (major version):
   re-resolve existing lockfile entries.
 - Dependabot opens monthly update PRs for npm and GitHub Actions.
 
+## Changing the minimum Node.js version
+
+It's a breaking change (major version). Update together:
+
+- `engines` in package.json
+- the `@types/node` major
+- the CI matrix in `.github/workflows/ci.yml`
+- the README ("Install", "Upgrading", "Usage") and `CHANGELOG.md`
+- the versions named in this file
+
 ## Conventions
 
 - Prettier formats everything (`npm run format`); don't hand-format. Keep
   large formatting-only changes in a commit of their own.
-- Small, focused commits, each passing `npm run check`.
-- Record user-visible changes in `CHANGELOG.md` and the README.
+- Small, focused commits. Every commit passes `npm run check` and the tests
+  on every Node version in the CI matrix, so `git bisect` works.
+- Record user-visible changes in `CHANGELOG.md` and the README. Changelog
+  entries go under the version heading, split into "Breaking changes" and
+  "Other changes", written for users rather than as commit messages.
+- The README's "Full Working Example" mirrors `example/lorem.ts`; change
+  them together.
 - Follow semver: dropping a Node version or changing documented behavior is
   a major release.
 
@@ -114,4 +142,5 @@ breaking change (major version):
 
 - Bump the version, publish to npm, push, or create tags. Releases are
   manual (see README "Releasing").
+- Rewrite history that has been pushed.
 - Add runtime dependencies.

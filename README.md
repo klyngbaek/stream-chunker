@@ -224,15 +224,31 @@ iteration can join chunks (see [API](#api)). `test/package/` is plain
 JavaScript that loads the built package by name, through both `import` and
 `require()`, the way users do.
 
-CI runs the tests on Node.js 22.12, 22, 24 and 26.
+CI runs lint, format and type checks once, and the tests on Node.js 22.12,
+22, 24 and 26. To run the tests on another Node.js version locally, install
+it with nvm and run `nvm exec 22 npm test`. Node.js 22.12 needs
+`NODE_OPTIONS=--experimental-strip-types` to run the TypeScript tests.
+
+Dependabot opens monthly pull requests to update dev dependencies and GitHub
+Actions.
 
 ### Releasing
 
+Releases are published by hand, from `master`, after CI passes there.
+
 1. Add the release notes to `CHANGELOG.md` and commit.
-2. `npm version <major|minor|patch>`: updates `package.json`, commits and
+2. `npm run check`, and optionally `npm pack --dry-run` to preview the
+   published files.
+3. `npm version <major|minor|patch>`: updates `package.json`, commits and
    tags.
-3. `git push --follow-tags`
-4. `npm publish`: builds `dist/` first, automatically.
+4. `git push --follow-tags`
+5. `npm publish`: builds `dist/` first, automatically. npm will ask you to
+   confirm with two-factor authentication.
+6. Optionally, create a GitHub release from the tag with the changelog
+   entry.
+
+A published version can never be changed or reused: fix mistakes with a
+new patch release.
 
 ## License
 
