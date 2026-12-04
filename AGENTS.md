@@ -1,0 +1,117 @@
+# AGENTS.md
+
+Guidance for coding agents and contributors working on stream-chunker.
+
+## Project
+
+- One exported function, `createChunker(chunkSize, options)` (also the
+  default export), returning a Node.js `stream.Transform` that re-chunks
+  bytes into `chunkSize`-byte chunks. Everything is in `src/index.ts`.
+- **Zero runtime dependencies.** Keep it that way.
+- Supports Node.js 22.12+ (`engines`). ESM-only. CommonJS `require()` works
+  through Node's `require(esm)` because of
+  `export { createChunker as 'module.exports' }` in `src/index.ts`, which
+  makes `require()` return the function itself. Don't remove it.
+
+## Setup and commands
+
+Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
+Development needs a newer Node than users do (ESLint, and running `.ts`
+files without flags).
+
+- `npm run check` runs everything CI runs. It must pass before every commit.
+- `npm test`: unit tests (`node --test test/*.test.ts`, no build step).
+- `npm run test:package`: builds, then tests the built package by name.
+- `npm run typecheck`, `npm run lint`, `npm run format:check`,
+  `npm run format`, `npm run coverage`, `npm run build`.
+
+`dist/` is build output: never edit it, and don't commit it (it's
+git-ignored).
+
+## Layout
+
+- `src/index.ts`: the source, compiled to `dist/` for publishing.
+- `test/*.test.ts`: unit tests; `test/helpers/collect.ts`: shared helper.
+- `test/package/*.test.js`: plain JavaScript on purpose, so it tests the
+  published `dist/` files the way users load them, not `src/`.
+- `example/lorem.ts`: runnable example (`node example/lorem.ts`).
+- `tsconfig.json` type-checks src, tests and example without emitting;
+  `tsconfig.build.json` emits `src/` to `dist/`.
+
+## TypeScript rules
+
+- **Erasable syntax only** (`erasableSyntaxOnly`): no `enum`, `namespace`,
+  parameter properties or `export =`. Node runs the `.ts` tests and example
+  directly by stripping types, and rejects anything else.
+- Relative imports include the `.ts` extension (`'../src/index.ts'`).
+- Type-only imports are marked with `type` (`verbatimModuleSyntax`).
+- Exported functions declare their return type (`isolatedDeclarations`).
+
+## Doc comments
+
+Write TSDoc, not JSDoc: `@param name - text`, `@returns`, `@defaultValue`,
+`@throws {@link SomeError} ...`, `{@link X}`. Don't put types in tags or use
+JSDoc-only tags (`@author`, `@module`, ...). The comments ship in
+`dist/index.d.ts` and appear in users' editors. `tsdoc/syntax` lint enforces
+the syntax.
+
+## Behavior that must not change silently
+
+Each of these is documented in the README; changing any of them is a
+breaking change (major version):
+
+- **Zero-copy:** whole chunks are pushed as `subarray` views of the written
+  buffer. Only leftover bytes that span writes are copied into the
+  chunker's own `pending` buffer. Copying every chunk (or concatenating
+  buffers per write) was the old, quadratic implementation. See README
+  "Buffer reuse".
+- **Byte-only chunking.** No `objectMode`. TypedArrays and DataViews are
+  chunked by raw bytes, not elements.
+- `align` implies `flush`. Without `flush`/`align` the incomplete final chunk
+  is dropped.
+- `chunkSize` must be a positive safe integer, otherwise `RangeError`.
+
+## Testing
+
+- Use Node's built-in `node:test` and `node:assert/strict`. No test
+  framework.
+- To check chunk boundaries, collect chunks with `collect()` from
+  `test/helpers/collect.ts` (`'data'` events). Never use `for await` or
+  `Array.fromAsync`: they use `read()`, which joins buffered chunks (strings
+  on every Node version, Buffers on some, such as 22).
+- Type-level checks use `// @ts-expect-error` lines in tests;
+  `npm run typecheck` fails if an expected error disappears.
+- Keep coverage of `src/index.ts` at 100% (`npm run coverage`).
+- Behavior must hold on every Node version in the CI matrix: 22.12, 22, 24
+  and 26. Install other versions with nvm, and run with
+  `nvm exec <version> npm test` (22.12 needs
+  `NODE_OPTIONS=--experimental-strip-types`).
+
+## Dependencies
+
+- `@types/node` stays on the oldest supported major (^22), so APIs newer
+  than Node 22.12 can't creep in. Don't bump its major unless `engines`
+  changes.
+- `typescript` is pinned to ~6.0 because typescript-eslint doesn't support
+  TypeScript 7 yet. Upgrade both together once it does.
+- The `overrides` entry in package.json points eslint-plugin-tsdoc at the
+  same `@typescript-eslint/utils` typescript-eslint uses (the plugin pins an
+  old one with a vulnerable dependency). Remove it once the plugin drops the
+  pin. After changing overrides, reinstall the affected package; npm doesn't
+  re-resolve existing lockfile entries.
+- Dependabot opens monthly update PRs for npm and GitHub Actions.
+
+## Conventions
+
+- Prettier formats everything (`npm run format`); don't hand-format. Keep
+  large formatting-only changes in a commit of their own.
+- Small, focused commits, each passing `npm run check`.
+- Record user-visible changes in `CHANGELOG.md` and the README.
+- Follow semver: dropping a Node version or changing documented behavior is
+  a major release.
+
+## Don't, unless the maintainer asks
+
+- Bump the version, publish to npm, push, or create tags. Releases are
+  manual (see README "Releasing").
+- Add runtime dependencies.
