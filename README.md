@@ -14,6 +14,22 @@ npm install stream-chunker
 
 Requires Node.js 22.12 or later. Version 1.x supports older Node.js versions.
 
+## Upgrading from 1.x
+
+Most code keeps working unchanged, including `require('stream-chunker')`.
+Check your code for these:
+
+- **Node.js 22.12 or later** is required.
+- **`align: true` now implies `flush: true`.** Before, `align` without
+  `flush` was silently ignored and the final partial chunk was dropped.
+- **Invalid `chunkSize` values throw a `RangeError`** (`0`, negative numbers,
+  non-integers, strings) instead of buffering all input forever.
+- **`null` options throw a `TypeError`.** Pass an object or nothing.
+- **Only the package entry point can be imported.** Deep imports such as
+  `stream-chunker/index.js` fail.
+
+The full list is in the [changelog](CHANGELOG.md).
+
 ## Usage
 
 stream-chunker is an ES module, written in TypeScript. Type declarations are
@@ -133,6 +149,9 @@ await pipeline(
 
 ## Full Working Example
 
+This example is in [`example/lorem.ts`](example/lorem.ts); run it from a
+clone of this repository with `node example/lorem.ts`.
+
 ```javascript
 import { Readable } from 'node:stream';
 import chunker from 'stream-chunker';
@@ -167,9 +186,48 @@ Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
 | `npm run typecheck`    | Type-check source, tests and example                |
 | `npm run lint`         | ESLint with typescript-eslint, plus TSDoc syntax    |
 | `npm run format`       | Format everything with Prettier                     |
+| `npm run format:check` | Check formatting without changing files             |
 | `npm run coverage`     | Run the tests with a coverage report                |
 
-`npm pack` and `npm publish` build automatically first.
+Coding agents and contributors: [AGENTS.md](AGENTS.md) explains the
+project's conventions and the behavior that must not change.
+
+### Testing
+
+The tests use Node's built-in test runner (`node:test`) and
+`node:assert/strict`, with no test framework. Node runs the TypeScript test
+files directly, without a build step; type errors are caught separately by
+`npm run typecheck`. Tests collect chunks through `'data'` events with
+[`test/helpers/collect.ts`](test/helpers/collect.ts), because async
+iteration can join chunks (see [API](#api)). `test/package/` is plain
+JavaScript that loads the built package by name, through both `import` and
+`require()`, the way users do.
+
+CI runs lint, format and type checks once, and the tests on Node.js 22.12,
+22, 24 and 26. To run the tests on another Node.js version locally, install
+it with nvm and run `nvm exec 22 npm test`. Node.js 22.12 needs
+`NODE_OPTIONS=--experimental-strip-types` to run the TypeScript tests.
+
+Dependabot opens monthly pull requests to update dev dependencies and GitHub
+Actions.
+
+### Releasing
+
+Releases are published by hand, from `master`, after CI passes there.
+
+1. Add the release notes to `CHANGELOG.md` and commit.
+2. `npm run check`, and optionally `npm pack --dry-run` to preview the
+   published files.
+3. `npm version <major|minor|patch>`: updates `package.json`, commits and
+   tags.
+4. `git push --follow-tags`
+5. `npm publish`: builds `dist/` first, automatically. npm will ask you to
+   confirm with two-factor authentication.
+6. Optionally, create a GitHub release from the tag with the changelog
+   entry.
+
+A published version can never be changed or reused: fix mistakes with a
+new patch release.
 
 ## License
 

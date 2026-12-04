@@ -27,15 +27,22 @@
   are now linear (over 200 times faster with 100 byte writes into 1 MB
   chunks). As before, chunks never share memory with the data you write.
 - Written in TypeScript; type declarations are included, generated from the
-  source, with an exported `ChunkerOptions` type.
+  source, with an exported `ChunkerOptions` type. Their documentation shows
+  up in editor tooltips.
 - Also exported by name: `import { createChunker } from 'stream-chunker'`.
 - Documented support for writing TypedArrays and `DataView`, and when
   async iteration can join chunks.
 - No more `new Buffer()` deprecation warning.
 - The npm package contains only the compiled code, type declarations, source
-  maps and TypeScript source.
+  maps and TypeScript source, and is marked side-effect free
+  (`sideEffects: false`) for bundlers.
 
 ## 1.2.8
 
 - Don't emit an extra padding chunk with `align` when the data is already
   aligned.
+
+## Earlier versions
+
+Changes before 1.2.8 are in the
+[git history](https://github.com/klyngbaek/stream-chunker/commits/master).
