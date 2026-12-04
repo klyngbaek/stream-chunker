@@ -78,13 +78,10 @@ test('accepts Uint8Array input', async () => {
 });
 
 test('chunks TypedArrays and DataViews by their raw bytes', async () => {
-    const bytes = Buffer.from([1, 2, 3, 4, 5, 6]);
-    const inputs = [
-        new Uint16Array(
-            bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + 6),
-        ),
-        new DataView(bytes.buffer, bytes.byteOffset, 6),
-    ];
+    // a plain Uint8Array owns exactly these 6 bytes (unlike a Buffer, which
+    // may be a slice of a larger shared pool)
+    const bytes = new Uint8Array([1, 2, 3, 4, 5, 6]);
+    const inputs = [new Uint16Array(bytes.buffer), new DataView(bytes.buffer)];
     for (const input of inputs) {
         const stream = createChunker(4, { flush: true });
         const result = collect(stream);
