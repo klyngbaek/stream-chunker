@@ -1,0 +1,245 @@
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Readable, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { createChunker, type ChunkerOptions } from '../src/index.ts';
+
+// Collect every chunk a stream emits, one entry per 'data' event.
+// Don't use async iteration or Array.fromAsync() to check chunk boundaries:
+// they use read(), which may join chunks waiting in the stream's buffer
+// (strings on every Node version, Buffers on some versions such as 22).
+function collect<Chunk = Buffer>(stream: Readable): Promise<Chunk[]> {
+    return new Promise((resolve, reject) => {
+        const chunks: Chunk[] = [];
+        stream.on('data', (chunk: Chunk) => chunks.push(chunk));
+        stream.on('end', () => resolve(chunks));
+        stream.on('error', reject);
+    });
+}
+
+// Write and wait until the chunker has accepted the data.
+function write(stream: Writable, data: Buffer): Promise<void> {
+    return new Promise((resolve) => stream.write(data, () => resolve()));
+}
+
+// Most tests turn on flush so the final chunk is visible; only the flush/align
+// table tests the options themselves.
+
+describe('arguments and input', () => {
+    test('rejects invalid chunk sizes', () => {
+        // Checks: runtime validation for JavaScript callers. Anything but a
+        // positive integer throws a RangeError.
+        const sizes = [
+            0,
+            -1,
+            2.5,
+            NaN,
+            Infinity,
+            '16',
+            undefined,
+            null,
+        ] as unknown as number[];
+        for (const size of sizes) {
+            assert.throws(
+                () => createChunker(size),
+                RangeError,
+                `chunkSize ${String(size)}`,
+            );
+        }
+    });
+
+    test('types reject invalid arguments', () => {
+        // Checks: compile-time errors for TypeScript users.
+        // Never called: `npm run typecheck` fails if any of these lines stops
+        // being a type error.
+        const typeChecks = (): void => {
+            // @ts-expect-error chunkSize must be a number
+            createChunker('16');
+            // @ts-expect-error unknown encoding
+            createChunker(4, { encoding: 'nope' });
+            // @ts-expect-error objectMode is not an option
+            createChunker(4, { objectMode: true });
+        };
+        assert.equal(typeof typeChecks, 'function');
+    });
+
+    test('works with stream.pipeline', async () => {
+        // Checks: the chunker works inside pipeline(), piped into a Writable,
+        // and the pipeline finishes.
+        const chunks: string[] = [];
+        await pipeline(
+            Readable.from([Buffer.from('abc'), Buffer.from('defg')]),
+            createChunker(2, { flush: true }),
+            new Writable({
+                write(chunk: Buffer, _encoding, callback) {
+                    chunks.push(chunk.toString());
+                    callback();
+                },
+            }),
+        );
+        assert.deepEqual(chunks, ['ab', 'cd', 'ef', 'g']);
+    });
+
+    test('chunks Uint8Arrays, other TypedArrays and DataViews by their raw bytes', async () => {
+        // Checks: non-Buffer input is chunked by raw bytes, not by elements.
+        // A plain Uint8Array owns exactly these 6 bytes (a Buffer may be a
+        // slice of a larger shared pool).
+        const bytes = new Uint8Array([1, 2, 3, 4, 5, 6]);
+        const inputs = [
+            bytes,
+            new Uint16Array(bytes.buffer),
+            new DataView(bytes.buffer),
+        ];
+        for (const input of inputs) {
+            const stream = createChunker(4, { flush: true });
+            const result = collect(stream);
+            stream.end(input);
+            const chunks = await result;
+            assert.deepEqual(
+                chunks.map((c) => [...c]),
+                [
+                    [1, 2, 3, 4],
+                    [5, 6],
+                ],
+                input.constructor.name,
+            );
+        }
+    });
+
+    test('rejects non-byte input', () => {
+        // Checks: the documented ERR_INVALID_ARG_TYPE for objects, numbers and
+        // a bare ArrayBuffer.
+        for (const value of [{ a: 1 }, 42, new ArrayBuffer(4)]) {
+            assert.throws(() => createChunker(4).write(value), {
+                code: 'ERR_INVALID_ARG_TYPE',
+            });
+        }
+    });
+
+    test('multi-byte characters survive string encoding', async () => {
+        // Checks: with encoding, characters split across writes and chunks
+        // decode correctly. (Chunk lengths vary: a split character moves to
+        // the chunk where it ends.)
+        const input = 'ærø åbø ✓ 🎉';
+        const stream = createChunker(3, { flush: true, encoding: 'utf8' });
+        const result = collect<string>(stream);
+        // write one byte at a time so characters are split across writes
+        for (const byte of Buffer.from(input)) {
+            stream.write(Buffer.of(byte));
+        }
+        stream.end();
+        const chunks = await result;
+        assert.equal(chunks.join(''), input);
+    });
+});
+
+describe('incomplete final chunk (flush and align)', () => {
+    // Checks: every flush/align combination (the README table), with a
+    // chunkSize of 4. Each case writes `writes` and expects `expected`.
+    const cases: {
+        options: ChunkerOptions;
+        writes: string[];
+        expected: string[];
+    }[] = [
+        // neither: the incomplete final chunk is dropped
+        { options: {}, writes: ['12', '34', '56'], expected: ['1234'] },
+        // flush: it's emitted as is
+        {
+            options: { flush: true },
+            writes: ['12', '34', '56'],
+            expected: ['1234', '56'],
+        },
+        // align: it's zero-padded to chunkSize
+        {
+            options: { flush: true, align: true },
+            writes: ['12', '34', '5'],
+            expected: ['1234', '5\0\0\0'],
+        },
+        // align alone implies flush
+        {
+            options: { align: true },
+            writes: ['12345'],
+            expected: ['1234', '5\0\0\0'],
+        },
+        // input that divides evenly gets no extra chunk
+        { options: { flush: true }, writes: ['12', '34'], expected: ['1234'] },
+        { options: { align: true }, writes: ['12', '34'], expected: ['1234'] },
+    ];
+
+    for (const { options, writes, expected } of cases) {
+        test(`${JSON.stringify(options)} writing ${JSON.stringify(writes)}`, async () => {
+            const chunker = createChunker(4, options);
+            const result = collect(chunker);
+            for (const data of writes) {
+                chunker.write(data);
+            }
+            chunker.end();
+            assert.deepEqual((await result).map(String), expected);
+        });
+    }
+});
+
+describe('buffer handling', () => {
+    test('the caller may reuse its buffer after the write callback', async () => {
+        // Checks: chunks don't share memory with a buffer the caller reuses,
+        // like an fs.read() loop. One 6-byte buffer is overwritten for each
+        // write; with a chunkSize of 4:
+        //   write 1: 'abcd' whole chunk, 'ef' left over
+        //   write 2: 'gh' completes 'efgh', 'ijkl' whole chunk
+        //   write 3: 'mnop' whole chunk, 'qr' left over (flushed)
+        const chunker = createChunker(4, { flush: true });
+        const result = collect(chunker);
+        const reused = Buffer.alloc(6);
+        for (const text of ['abcdef', 'ghijkl', 'mnopqr']) {
+            reused.write(text);
+            await write(chunker, reused);
+        }
+        chunker.end();
+        const chunks = await result;
+        assert.deepEqual(chunks.map(String), [
+            'abcd',
+            'efgh',
+            'ijkl',
+            'mnop',
+            'qr',
+        ]);
+        for (const chunk of chunks) {
+            assert.notEqual(chunk.buffer, reused.buffer);
+        }
+    });
+
+    test('chunks are reassembled exactly, whatever the write sizes', async () => {
+        // Checks: any write sizes give the same chunks, byte for byte,
+        // including the large-chunk case that used to be quadratic.
+        const cases = [
+            // writes smaller than, equal to and larger than a chunk
+            { chunkSize: 16, chunks: 10, writeSizes: [1, 7, 16, 33, 3, 50] },
+            // many small writes into a large chunk
+            { chunkSize: 1 << 20, chunks: 2, writeSizes: [100] },
+        ];
+        for (const { chunkSize, chunks: count, writeSizes } of cases) {
+            // `count` whole chunks plus a 3-byte final chunk; the i % 251
+            // pattern makes misplaced or repeated bytes show up
+            const input = Buffer.alloc(count * chunkSize + 3);
+            for (let i = 0; i < input.length; i++) {
+                input[i] = i % 251;
+            }
+            const chunker = createChunker(chunkSize, { flush: true });
+            const result = collect(chunker);
+            // cycle through writeSizes until all input is written
+            for (let i = 0, w = 0; i < input.length; w++) {
+                const size = writeSizes[w % writeSizes.length] ?? 1;
+                await write(chunker, input.subarray(i, i + size));
+                i += size;
+            }
+            chunker.end();
+            const chunks = await result;
+            assert.deepEqual(
+                chunks.map((c) => c.length),
+                [...Array<number>(count).fill(chunkSize), 3],
+                `chunkSize ${String(chunkSize)}`,
+            );
+            assert.ok(Buffer.concat(chunks).equals(input));
+        }
+    });
+});

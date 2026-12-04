@@ -20,10 +20,15 @@ Development needs a newer Node than users do (ESLint, and running `.ts`
 files without flags).
 
 - `npm run check` runs everything CI runs. It must pass before every commit.
+  CI (`.github/workflows/ci.yml`) runs the same scripts as separate steps:
+  when you add a script to `check`, add it to the workflow too.
 - `npm test`: unit tests (`node --test test/*.test.ts`, no build step).
+  Doesn't include `test/package/`.
 - `npm run test:package`: builds, then tests the built package by name.
+- `npm run coverage`: the unit tests, failing below 100% line, branch or
+  function coverage.
 - `npm run typecheck`, `npm run lint`, `npm run format:check`,
-  `npm run format`, `npm run coverage`, `npm run build`.
+  `npm run format`, `npm run build`.
 
 `dist/` is build output: never edit it, and don't commit it (it's
 git-ignored).
@@ -31,7 +36,7 @@ git-ignored).
 ## Layout
 
 - `src/index.ts`: the source, compiled to `dist/` for publishing.
-- `test/*.test.ts`: unit tests; `test/helpers/collect.ts`: shared helper.
+- `test/chunker.test.ts`: unit tests, grouped with `describe`.
 - `test/package/*.test.js`: plain JavaScript on purpose, so it tests the
   published `dist/` files the way users load them, not `src/`.
 - `example/lorem.ts`: runnable example (`node example/lorem.ts`).
@@ -89,13 +94,15 @@ breaking change (major version):
 
 - Use Node's built-in `node:test` and `node:assert/strict`. No test
   framework.
-- To check chunk boundaries, collect chunks with `collect()` from
-  `test/helpers/collect.ts` (`'data'` events). Never use `for await` or
+- To check chunk boundaries, collect chunks with the `collect()` helper in
+  `test/chunker.test.ts` (`'data'` events). Never use `for await` or
   `Array.fromAsync`: they use `read()`, which joins buffered chunks (strings
   on every Node version, Buffers on some, such as 22).
 - Type-level checks use `// @ts-expect-error` lines in tests;
   `npm run typecheck` fails if an expected error disappears.
-- Keep coverage of `src/index.ts` at 100% (`npm run coverage`).
+- Coverage of `src/index.ts` must stay at 100%: `npm run coverage` (part
+  of `check` and CI) fails otherwise. Cover new code with tests rather than
+  lowering the thresholds.
 - Behavior must hold on every Node version in the CI matrix: 22.12, 22, 24
   and 26. Install other versions with nvm, and run with
   `nvm exec <version> npm test` (22.12 needs

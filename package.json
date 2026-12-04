@@ -2,19 +2,6 @@
   "name": "stream-chunker",
   "version": "1.2.8",
   "description": "A transform stream which chunks incoming data into chunkSize byte chunks",
-  "main": "dist/index.js",
-  "scripts": {
-    "test": "node --test test/*.test.ts",
-    "lint": "eslint .",
-    "coverage": "node --test --experimental-test-coverage test/*.test.ts",
-    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
-    "typecheck": "tsc",
-    "prepack": "npm run build",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test:package": "npm run build && node --test test/package/*.test.js",
-    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run test:package"
-  },
   "keywords": [
     "stream",
     "chunk",
@@ -28,6 +15,44 @@
   ],
   "author": "Kristian Lyngbaek",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/klyngbaek/stream-chunker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/klyngbaek/stream-chunker/issues"
+  },
+  "homepage": "https://github.com/klyngbaek/stream-chunker",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "test": "node --test test/*.test.ts",
+    "test:package": "npm run build && node --test test/package/*.test.js",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/*.test.ts",
+    "typecheck": "tsc",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run coverage && npm run test:package"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
@@ -37,31 +62,6 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.74.0"
   },
-  "repository": {
-    "type": "git",
-    "url": "git@github.com:klyngbaek/stream-chunker.git"
-  },
-  "bugs": {
-    "url": "https://github.com/klyngbaek/stream-chunker/issues"
-  },
-  "homepage": "https://github.com/klyngbaek/stream-chunker",
-  "engines": {
-    "node": ">=22.12"
-  },
-  "types": "dist/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
-    },
-    "./package.json": "./package.json"
-  },
-  "type": "module",
-  "sideEffects": false,
-  "files": [
-    "dist",
-    "src"
-  ],
   "overrides": {
     "eslint-plugin-tsdoc": {
       "@typescript-eslint/utils": "^8.74.0"

@@ -4,7 +4,7 @@ A transform stream which chunks incoming data into `chunkSize` byte chunks.
 
 [![npm version](https://img.shields.io/npm/v/stream-chunker.svg)](https://www.npmjs.com/package/stream-chunker)
 [![npm downloads](https://img.shields.io/npm/dm/stream-chunker.svg)](https://www.npmjs.com/package/stream-chunker)
-[![CI](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml/badge.svg)](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml)
+[![CI](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/klyngbaek/stream-chunker/actions/workflows/ci.yml?query=branch%3Amaster)
 
 ## Install
 
@@ -187,7 +187,7 @@ Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
 | `npm run lint`         | ESLint with typescript-eslint, plus TSDoc syntax    |
 | `npm run format`       | Format everything with Prettier                     |
 | `npm run format:check` | Check formatting without changing files             |
-| `npm run coverage`     | Run the tests with a coverage report                |
+| `npm run coverage`     | Run the tests; fail below 100% coverage             |
 
 Coding agents and contributors: [AGENTS.md](AGENTS.md) explains the
 project's conventions and the behavior that must not change.
@@ -197,14 +197,15 @@ project's conventions and the behavior that must not change.
 The tests use Node's built-in test runner (`node:test`) and
 `node:assert/strict`, with no test framework. Node runs the TypeScript test
 files directly, without a build step; type errors are caught separately by
-`npm run typecheck`. Tests collect chunks through `'data'` events with
-[`test/helpers/collect.ts`](test/helpers/collect.ts), because async
-iteration can join chunks (see [API](#api)). `test/package/` is plain
-JavaScript that loads the built package by name, through both `import` and
-`require()`, the way users do.
+`npm run typecheck`. The unit tests are in
+[`test/chunker.test.ts`](test/chunker.test.ts); they collect chunks through
+`'data'` events, because async iteration can join chunks (see [API](#api)).
+`test/package/` is plain JavaScript that loads the built package by name,
+through both `import` and `require()`, the way users do.
 
 CI runs lint, format and type checks once, and the tests on Node.js 22.12,
-22, 24 and 26. To run the tests on another Node.js version locally, install
+22, 24 and 26, plus the coverage check, which requires 100% coverage of
+`src/`. To run the tests on another Node.js version locally, install
 it with nvm and run `nvm exec 22 npm test`. Node.js 22.12 needs
 `NODE_OPTIONS=--experimental-strip-types` to run the TypeScript tests.
 

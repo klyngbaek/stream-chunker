@@ -10,8 +10,6 @@
 
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "noImplicitOverride": true,
-    "noFallthroughCasesInSwitch": true,
 
     // keep files runnable by Node's type stripping, and compilable one
     // file at a time

@@ -41,10 +41,6 @@ export function createChunker(
 
     const { flush = false, align = false, encoding } = options;
 
-    // padding only makes sense if the final chunk is emitted, so align
-    // implies flush
-    const emitFinalChunk = flush || align;
-
     // The chunker never keeps or emits references to the written data, because
     // the caller may reuse its buffer once a write's callback has been called.
     // Each written byte is copied once: into pending, or into a per-write
@@ -99,7 +95,9 @@ export function createChunker(
         },
 
         flush(callback) {
-            if (emitFinalChunk && pending) {
+            // padding only makes sense if the final chunk is emitted, so
+            // align implies flush
+            if ((flush || align) && pending) {
                 if (align) {
                     pending.fill(0, pendingLength);
                     this.push(pending);

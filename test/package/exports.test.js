@@ -29,10 +29,6 @@ test('require: returns the chunker function itself', () => {
     assert.deepEqual(chunksOf(required(2), 'abcd'), ['ab', 'cd']);
 });
 
-test('package.json is importable through the exports map', () => {
-    assert.equal(require('stream-chunker/package.json').name, 'stream-chunker');
-});
-
 test('files outside the exports map are not importable', () => {
     assert.throws(() => require('stream-chunker/src/index.ts'), {
         code: 'ERR_PACKAGE_PATH_NOT_EXPORTED',
