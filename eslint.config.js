@@ -17,8 +17,6 @@ export default defineConfig(
             },
         },
         rules: {
-            'no-var': 'error',
-            'prefer-const': 'error',
             // node:test's test() and describe() return promises that the test
             // runner handles itself
             '@typescript-eslint/no-floating-promises': [
