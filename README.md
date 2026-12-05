@@ -218,9 +218,9 @@ project's conventions and the behavior that must not change.
 The tests use Node's built-in test runner (`node:test`) and
 `node:assert/strict`, with no test framework. Node runs the TypeScript test
 files directly, without a build step; type errors are caught separately by
-`npm run typecheck`. Tests collect chunks through `'data'` events with
-[`test/helpers/collect.ts`](test/helpers/collect.ts), because async
-iteration can join chunks (see [API](#api)). `test/package/` is plain
+`npm run typecheck`. The unit tests are in
+[`test/chunker.test.ts`](test/chunker.test.ts); they collect chunks through
+`'data'` events, because async iteration can join chunks (see [API](#api)). `test/package/` is plain
 JavaScript that loads the built package by name, through both `import` and
 `require()`, the way users do.
 

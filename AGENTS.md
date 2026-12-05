@@ -31,7 +31,7 @@ git-ignored).
 ## Layout
 
 - `src/index.ts`: the source, compiled to `dist/` for publishing.
-- `test/*.test.ts`: unit tests; `test/helpers/collect.ts`: shared helper.
+- `test/chunker.test.ts`: unit tests, grouped with `describe`.
 - `test/package/*.test.js`: plain JavaScript on purpose, so it tests the
   published `dist/` files the way users load them, not `src/`.
 - `example/lorem.ts`: runnable example (`node example/lorem.ts`).
@@ -88,8 +88,8 @@ breaking change (major version):
 
 - Use Node's built-in `node:test` and `node:assert/strict`. No test
   framework.
-- To check chunk boundaries, collect chunks with `collect()` from
-  `test/helpers/collect.ts` (`'data'` events). Never use `for await` or
+- To check chunk boundaries, collect chunks with the `collect()` helper in
+  `test/chunker.test.ts` (`'data'` events). Never use `for await` or
   `Array.fromAsync`: they use `read()`, which joins buffered chunks (strings
   on every Node version, Buffers on some, such as 22).
 - Type-level checks use `// @ts-expect-error` lines in tests;
