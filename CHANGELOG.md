@@ -30,8 +30,8 @@
   source, with an exported `ChunkerOptions` type. Their documentation shows
   up in editor tooltips.
 - Also exported by name: `import { createChunker } from 'stream-chunker'`.
-- Documented support for writing TypedArrays and `DataView`, and when
-  async iteration can join chunks.
+- Documented support for writing TypedArrays and `DataView`, when async
+  iteration can join chunks, and how `encoding` affects chunk sizes.
 - No more `new Buffer()` deprecation warning.
 - The npm package contains only the compiled code, type declarations, source
   maps and TypeScript source, and is marked side-effect free

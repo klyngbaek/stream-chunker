@@ -12,6 +12,11 @@ Guidance for coding agents and contributors working on stream-chunker.
   through Node's `require(esm)` because of
   `export { createChunker as 'module.exports' }` in `src/index.ts`, which
   makes `require()` return the function itself. Don't remove it.
+- The `encoding` option is kept on purpose (1.x compatibility). It's passed
+  straight to `Transform`, so it's the same as `setEncoding()`. With
+  multi-byte encodings, string chunks aren't exactly `chunkSize` bytes; the
+  README's "Encodings and chunk sizes" documents this. Don't block
+  `setEncoding()`, and don't give `encoding` chunker-specific behavior.
 
 ## Setup and commands
 

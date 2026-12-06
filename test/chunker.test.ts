@@ -116,20 +116,46 @@ describe('arguments and input', () => {
         }
     });
 
-    test('multi-byte characters survive string encoding', async () => {
-        // Checks: with encoding, characters split across writes and chunks
-        // decode correctly. (Chunk lengths vary: a split character moves to
-        // the chunk where it ends.)
-        const input = 'ærø åbø ✓ 🎉';
-        const stream = createChunker(3, { flush: true, encoding: 'utf8' });
-        const result = collect<string>(stream);
-        // write one byte at a time so characters are split across writes
-        for (const byte of Buffer.from(input)) {
-            stream.write(Buffer.of(byte));
+    test('encoding: decoded chunk sizes', async () => {
+        // Checks: the README's "Encodings and chunk sizes". Single-byte
+        // encodings keep exact chunk sizes; utf8 moves a character split
+        // across chunks to the chunk where it ends, and decodes it correctly.
+        // Input is written one byte at a time, so characters are also split
+        // across writes.
+        async function decode(
+            text: string,
+            chunkSize: number,
+            options: ChunkerOptions,
+        ): Promise<string[]> {
+            const stream = createChunker(chunkSize, options);
+            const result = collect<string>(stream);
+            for (const byte of Buffer.from(text)) {
+                stream.write(Buffer.of(byte));
+            }
+            stream.end();
+            return result;
         }
-        stream.end();
-        const chunks = await result;
-        assert.equal(chunks.join(''), input);
+        const text = 'ærø åbø ✓ 🎉'; // 20 bytes: 2-, 3- and 4-byte characters
+        const sizes = (chunks: string[], encoding: BufferEncoding): number[] =>
+            chunks.map((s) => Buffer.byteLength(s, encoding));
+
+        // exact sizes
+        const hex = await decode(text, 4, { flush: true, encoding: 'hex' });
+        assert.deepEqual(sizes(hex, 'hex'), [4, 4, 4, 4, 4]);
+        const b64 = await decode(text, 3, { flush: true, encoding: 'base64' });
+        assert.deepEqual(sizes(b64, 'base64'), [3, 3, 3, 3, 3, 3, 2]);
+
+        // utf8: sizes shift, the text survives
+        const utf8 = await decode(text, 4, { flush: true, encoding: 'utf8' });
+        assert.deepEqual(sizes(utf8, 'utf8'), [3, 5, 4, 4, 4]);
+        assert.equal(utf8.join(''), text);
+
+        // without flush, a character cut off by the dropped final chunk
+        // becomes the replacement character
+        assert.deepEqual(await decode('abcé', 4, { encoding: 'utf8' }), [
+            'abc',
+            '\ufffd',
+        ]);
     });
 });
 

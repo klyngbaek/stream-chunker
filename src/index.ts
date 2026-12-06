@@ -12,7 +12,13 @@ export interface ChunkerOptions {
      * @defaultValue false
      */
     align?: boolean;
-    /** Emit strings in this encoding instead of Buffers. */
+    /**
+     * Emit strings in this encoding instead of Buffers. Same as calling
+     * `setEncoding()` on the returned stream. With multi-byte encodings such
+     * as `utf8`, string chunks aren't always exactly `chunkSize` bytes: a
+     * character split across chunks is emitted with the chunk where it ends
+     * (see "Encodings and chunk sizes" in the README).
+     */
     encoding?: BufferEncoding;
 }
 
@@ -25,8 +31,8 @@ export interface ChunkerOptions {
  *
  * @param chunkSize - Size of chunks in bytes.
  * @param options - See {@link ChunkerOptions}.
- * @returns A Transform stream that emits `chunkSize`-byte chunks, as Buffers
- * or as strings when `encoding` is set.
+ * @returns A Transform stream that emits `chunkSize`-byte Buffers, or strings
+ * when `encoding` is set.
  * @throws {@link RangeError} if `chunkSize` is not a positive integer.
  */
 export function createChunker(
@@ -62,8 +68,9 @@ export function createChunker(
     return new Transform({
         // With an encoding, the readable side decodes each pushed Buffer to a
         // string. Node's decoder holds back a multi-byte character split
-        // across chunks until its last byte arrives, so string chunks can be
-        // a few bytes shorter or longer than chunkSize.
+        // across chunks until its last byte arrives, so with utf8 or utf16le
+        // string chunks can be a few bytes shorter or longer than chunkSize.
+        // Single-byte encodings (hex, latin1, ascii) keep exact sizes.
         encoding,
 
         // Called once per write, one write at a time. The writable side has

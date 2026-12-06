@@ -77,7 +77,10 @@ throws an `ERR_INVALID_ARG_TYPE` error.
     - `align`: `boolean` - Optional. Zero-pad the incomplete final chunk to
       `chunkSize` bytes. Implies `flush`. Default is `false`.
     - `encoding`: `string` - Optional. Emit strings in this encoding instead of
-      Buffers. Must be a valid Buffer encoding, such as `utf8` or `ascii`.
+      Buffers. Must be a valid Buffer encoding, such as `hex` or `utf8`. Same
+      as calling `chunker.setEncoding(encoding)` on the returned stream.
+      **With multi-byte encodings such as `utf8`, chunks are no longer exactly
+      `chunkSize` bytes**; see [Encodings and chunk sizes](#encodings-and-chunk-sizes).
 
 How `flush` and `align` handle an incomplete final chunk, for example writing
 `'12345'` with a `chunkSize` of 4:
@@ -90,15 +93,33 @@ How `flush` and `align` handle an incomplete final chunk, for example writing
 
 If the input divides evenly into chunks, no extra chunk is emitted in any case.
 
-When `encoding` is set, multi-byte characters that straddle a chunk boundary
-are emitted with the chunk where they end, so string chunks are not always
-exactly `chunkSize` bytes.
-
 Reading with async iteration (`for await`) or `read()` returns whatever is
 waiting in the stream, which can join several chunks into one: strings on
 every Node.js version, and Buffers on some versions, such as 22. To get exactly
 one chunk at a time, listen for `'data'` events, or `pipe()` or `pipeline()`
 the chunker into a `Writable` stream.
+
+### Encodings and chunk sizes
+
+Buffer chunks, the default, are always exactly `chunkSize` bytes; only a
+flushed final chunk can be shorter. With `encoding` (or `setEncoding()`), each
+chunk is decoded to a string, and whether every string still holds exactly
+`chunkSize` bytes depends on the encoding:
+
+| Encoding                  | Exactly `chunkSize` bytes per chunk?        |
+| ------------------------- | ------------------------------------------- |
+| `hex`, `latin1`, `ascii`  | Yes                                         |
+| `base64`                  | Only if `chunkSize` is a multiple of 3      |
+| `utf8`, `utf16le`, others | No, when a character spans a chunk boundary |
+
+A character split across a chunk boundary can't be decoded on its own, so it
+is held back and emitted with the chunk where it ends. With `utf8`, `flush`
+and a `chunkSize` of 4, `'abcé'` (5 bytes) becomes `'abc'` and `'é'`. Without
+`flush` or `align`, a character cut off by the dropped final chunk is emitted
+as the replacement character `'�'`.
+
+If you need exact sizes, leave `encoding` unset and decode the Buffers
+yourself, keeping in mind that a character can span two chunks.
 
 ## Typed arrays and DataView
 
