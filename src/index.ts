@@ -53,10 +53,12 @@ export function createChunker(
 
     // The chunker never keeps or emits references to the written data, because
     // the caller may reuse its buffer once a write's callback has been called.
-    // Each written byte is copied exactly once: into pending, or into a
+    // Each written byte is copied once during writes: into pending, or into a
     // per-write copy that whole chunks are views of. (A chunk made of bytes
     // from several writes has to be copied anyway: a Buffer is a view of one
-    // contiguous block of memory.)
+    // contiguous block of memory.) Only an unaligned final partial chunk
+    // emitted by flush is copied once more so it doesn't pin a full chunkSize
+    // buffer.
     //
     // Bytes left over from earlier writes that did not fill a whole chunk.
     // Allocated with allocUnsafe: bytes past pendingLength are never emitted
@@ -161,10 +163,14 @@ export function createChunker(
                     pending.fill(0, pendingLength);
                     this.push(pending);
                 } else {
-                    // emit only the bytes that were written
-                    this.push(pending.subarray(0, pendingLength));
+                    // copy only the written bytes so the final chunk doesn't
+                    // pin the full chunkSize buffer or expose uninitialized
+                    // memory from allocUnsafe in its underlying ArrayBuffer
+                    this.push(Buffer.from(pending.subarray(0, pendingLength)));
                 }
             }
+            pending = undefined;
+            pendingLength = 0;
             callback();
         },
     });

@@ -1,10 +1,10 @@
 name: CI
 
 on:
-  # every branch push (tag pushes are skipped: the tagged commit was already
-  # tested when its branch was pushed)
+  # pushes to master (tag pushes are skipped: the tagged commit was already
+  # tested on master)
   push:
-    branches: ['**']
+    branches: [master]
   # pull requests, including ones from forks
   pull_request:
 

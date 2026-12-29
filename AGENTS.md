@@ -66,7 +66,8 @@ git-ignored).
 - `files` publishes `dist/` and `src/`. `src/` is included so the
   declaration maps (`dist/*.d.ts.map`) can take editors to the TypeScript
   source.
-- `prepack` builds `dist/` before every `npm pack` and `npm publish`.
+- `prepack` builds `dist/` before every `npm pack` and `npm publish`;
+  `prepublishOnly` runs `npm run check` before `npm publish`.
 - Check the published contents with `npm pack --dry-run`: only `dist/`,
   `src/index.ts`, README, license and package.json.
 
@@ -84,11 +85,13 @@ Each of these is documented in the README; changing any of them is a
 breaking change (major version):
 
 - **Never shares memory with the caller:** callers may reuse a buffer once
-  its write callback has been called. Each written byte is copied once: the
-  whole-chunk part of a write into one buffer whose `subarray` views are
-  pushed, and leftovers into `pending`. Never push or keep views of the
-  written data. Don't copy per chunk or concatenate buffers per write (the
-  old, quadratic implementation). See README "Buffer reuse".
+  its write callback has been called. Each written byte is copied once during
+  writes: the whole-chunk part of a write into one buffer whose `subarray`
+  views are pushed, and leftovers into `pending` (an unaligned flushed final
+  chunk is copied once more on end so it doesn't pin the full `chunkSize`
+  buffer). Never push or keep views of the written data. Don't copy per chunk
+  or concatenate buffers per write (the old, quadratic implementation). See
+  README "Buffer reuse".
 - **Byte-only chunking.** No `objectMode`. TypedArrays and DataViews are
   chunked by raw bytes, not elements.
 - `align` implies `flush`. Without `flush`/`align` the incomplete final chunk
@@ -151,9 +154,28 @@ It's a breaking change (major version). Update together:
 - Follow semver: dropping a Node version or changing documented behavior is
   a major release.
 
+## Releasing
+
+Releases are published by hand, from `master`, after CI passes there.
+
+1. Add the release notes to `CHANGELOG.md` and commit.
+2. `npm run check`, and optionally `npm pack --dry-run` to preview the
+   published files.
+3. `npm version <major|minor|patch>`: updates `package.json`, commits and
+   tags.
+4. `git push --follow-tags`
+5. `npm publish`: runs `npm run check` (`prepublishOnly`) and builds `dist/`
+   (`prepack`) automatically. npm will ask you to confirm with two-factor
+   authentication.
+6. Optionally, create a GitHub release from the tag with the changelog
+   entry.
+
+A published version can never be changed or reused: fix mistakes with a
+new patch release.
+
 ## Don't, unless the maintainer asks
 
 - Bump the version, publish to npm, push, or create tags. Releases are
-  manual (see README "Releasing").
+  manual (see "Releasing" above).
 - Rewrite history that has been pushed.
 - Add runtime dependencies.

@@ -11,22 +11,25 @@ import chunker, { createChunker } from 'stream-chunker';
 const require = createRequire(import.meta.url);
 
 function chunksOf(stream, input) {
-    const chunks = [];
-    stream.on('data', (chunk) => chunks.push(chunk.toString()));
-    stream.end(Buffer.from(input));
-    return chunks;
+    return new Promise((resolve, reject) => {
+        const chunks = [];
+        stream.on('data', (chunk) => chunks.push(chunk.toString()));
+        stream.on('end', () => resolve(chunks));
+        stream.on('error', reject);
+        stream.end(Buffer.from(input));
+    });
 }
 
-test('import: default and named exports are the chunker', () => {
+test('import: default and named exports are the chunker', async () => {
     assert.equal(typeof chunker, 'function');
     assert.equal(chunker, createChunker);
-    assert.deepEqual(chunksOf(chunker(2), 'abcd'), ['ab', 'cd']);
+    assert.deepEqual(await chunksOf(chunker(2), 'abcd'), ['ab', 'cd']);
 });
 
-test('require: returns the chunker function itself', () => {
+test('require: returns the chunker function itself', async () => {
     const required = require('stream-chunker');
     assert.equal(required, createChunker);
-    assert.deepEqual(chunksOf(required(2), 'abcd'), ['ab', 'cd']);
+    assert.deepEqual(await chunksOf(required(2), 'abcd'), ['ab', 'cd']);
 });
 
 test('files outside the exports map are not importable', () => {

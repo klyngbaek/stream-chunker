@@ -28,7 +28,7 @@ Check your code for these:
 - **Only the package entry point can be imported.** Deep imports such as
   `stream-chunker/index.js` fail.
 
-The full list is in the [changelog](CHANGELOG.md).
+The full list is in the [changelog](https://github.com/klyngbaek/stream-chunker/blob/master/CHANGELOG.md).
 
 ## Usage
 
@@ -54,12 +54,15 @@ later 22.x releases don't.
 In TypeScript, the options type is exported as `ChunkerOptions`:
 
 ```typescript
-import { createChunker, type ChunkerOptions } from 'stream-chunker';
+import chunker, { type ChunkerOptions } from 'stream-chunker';
 ```
+
+The named `createChunker` export is for ES modules; CommonJS TypeScript files
+should use the default import above or `import chunker = require('stream-chunker')`.
 
 ## API
 
-#### `chunker(chunkSize, [options])`
+### `chunker(chunkSize, [options])`
 
 Returns a new chunker, a [`stream.Transform`](https://nodejs.org/api/stream.html#class-streamtransform).
 You can write data into the chunker, and regardless of how the incoming data is
@@ -149,10 +152,12 @@ A plain `ArrayBuffer` can't be written directly. Wrap it first:
 ## Buffer reuse
 
 Emitted chunks never share memory with the data you write: the chunker copies
-each written byte once. You can reuse or modify a `Buffer`, TypedArray or
-`DataView` as soon as its write's callback has been called, for example when
-calling `fs.read()` into the same buffer in a loop. Before the callback, the
-stream may still be holding the data in its queue.
+incoming data into its own buffers (once per byte while writing, plus a final
+trim copy if `flush` emits an incomplete chunk without `align`). You can reuse
+or modify a `Buffer`, TypedArray or `DataView` as soon as its write's callback
+has been called, for example when calling `fs.read()` into the same buffer in a
+loop. Before the callback, the stream may still be holding the data in its
+queue.
 
 ## Simple Example
 
@@ -170,7 +175,7 @@ await pipeline(
 
 ## Full Working Example
 
-This example is in [`example/lorem.ts`](example/lorem.ts); run it from a
+This example is in [`example/lorem.ts`](https://github.com/klyngbaek/stream-chunker/blob/master/example/lorem.ts); run it from a
 clone of this repository with `node example/lorem.ts`.
 
 ```javascript
@@ -195,61 +200,12 @@ input.pipe(chunks);
 
 ## Development
 
-The source is in `src/index.ts`; it's compiled to `dist/` for publishing.
-Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install`.
+Use the Node.js version in `.nvmrc` (`nvm use`), then `npm install` and
+`npm run check` to run linting, formatting, type-checking, tests, coverage and
+package smoke tests.
 
-| Script                 | What it does                                        |
-| ---------------------- | --------------------------------------------------- |
-| `npm test`             | Run the tests (TypeScript, run directly by Node.js) |
-| `npm run check`        | Everything CI checks: lint, format, types and tests |
-| `npm run build`        | Compile `src/` to `dist/`                           |
-| `npm run test:package` | Build, then test the package the way users load it  |
-| `npm run typecheck`    | Type-check source, tests and example                |
-| `npm run lint`         | ESLint with typescript-eslint, plus TSDoc syntax    |
-| `npm run format`       | Format everything with Prettier                     |
-| `npm run format:check` | Check formatting without changing files             |
-| `npm run coverage`     | Run the tests; fail below 100% coverage             |
-
-Coding agents and contributors: [AGENTS.md](AGENTS.md) explains the
-project's conventions and the behavior that must not change.
-
-### Testing
-
-The tests use Node's built-in test runner (`node:test`) and
-`node:assert/strict`, with no test framework. Node runs the TypeScript test
-files directly, without a build step; type errors are caught separately by
-`npm run typecheck`. The unit tests are in
-[`test/chunker.test.ts`](test/chunker.test.ts); they collect chunks through
-`'data'` events, because async iteration can join chunks (see [API](#api)).
-`test/package/` is plain JavaScript that loads the built package by name,
-through both `import` and `require()`, the way users do.
-
-CI runs lint, format and type checks once, and the tests on Node.js 22.12,
-22, 24 and 26, plus the coverage check, which requires 100% coverage of
-`src/`. To run the tests on another Node.js version locally, install
-it with nvm and run `nvm exec 22 npm test`. Node.js 22.12 needs
-`NODE_OPTIONS=--experimental-strip-types` to run the TypeScript tests.
-
-Dependabot opens monthly pull requests to update dev dependencies and GitHub
-Actions.
-
-### Releasing
-
-Releases are published by hand, from `master`, after CI passes there.
-
-1. Add the release notes to `CHANGELOG.md` and commit.
-2. `npm run check`, and optionally `npm pack --dry-run` to preview the
-   published files.
-3. `npm version <major|minor|patch>`: updates `package.json`, commits and
-   tags.
-4. `git push --follow-tags`
-5. `npm publish`: builds `dist/` first, automatically. npm will ask you to
-   confirm with two-factor authentication.
-6. Optionally, create a GitHub release from the tag with the changelog
-   entry.
-
-A published version can never be changed or reused: fix mistakes with a
-new patch release.
+See [AGENTS.md](https://github.com/klyngbaek/stream-chunker/blob/master/AGENTS.md)
+for project conventions, scripts, testing details and the release process.
 
 ## License
 

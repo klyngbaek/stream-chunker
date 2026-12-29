@@ -48,6 +48,15 @@ describe('arguments and input', () => {
         }
     });
 
+    test('rejects null options', () => {
+        // Checks: runtime validation for JavaScript callers. Passing null for
+        // options throws a TypeError.
+        assert.throws(
+            () => createChunker(4, null as unknown as ChunkerOptions),
+            TypeError,
+        );
+    });
+
     test('types reject invalid arguments', () => {
         // Checks: compile-time errors for TypeScript users.
         // Never called: `npm run typecheck` fails if any of these lines stops
@@ -55,6 +64,8 @@ describe('arguments and input', () => {
         const typeChecks = (): void => {
             // @ts-expect-error chunkSize must be a number
             createChunker('16');
+            // @ts-expect-error options cannot be null
+            createChunker(4, null);
             // @ts-expect-error unknown encoding
             createChunker(4, { encoding: 'nope' });
             // @ts-expect-error objectMode is not an option
@@ -190,6 +201,10 @@ describe('incomplete final chunk (flush and align)', () => {
         // input that divides evenly gets no extra chunk
         { options: { flush: true }, writes: ['12', '34'], expected: ['1234'] },
         { options: { align: true }, writes: ['12', '34'], expected: ['1234'] },
+        // empty input emits nothing
+        { options: {}, writes: [], expected: [] },
+        { options: { flush: true }, writes: [], expected: [] },
+        { options: { align: true }, writes: [], expected: [] },
     ];
 
     for (const { options, writes, expected } of cases) {
@@ -267,5 +282,20 @@ describe('buffer handling', () => {
             );
             assert.ok(Buffer.concat(chunks).equals(input));
         }
+    });
+
+    test('flushed final chunk does not retain a full chunkSize buffer', async () => {
+        // Checks: flushing a small final chunk from a large chunkSize copies
+        // just the written bytes instead of pinning the full pending buffer.
+        const chunkSize = 1 << 20;
+        const chunker = createChunker(chunkSize, { flush: true });
+        const result = collect(chunker);
+        chunker.end('abc');
+        const chunks = await result;
+        assert.equal(chunks.length, 1);
+        const [chunk] = chunks;
+        assert.ok(chunk);
+        assert.equal(chunk.toString(), 'abc');
+        assert.ok(chunk.buffer.byteLength < chunkSize);
     });
 });

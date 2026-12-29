@@ -4,7 +4,7 @@ import tsdoc from 'eslint-plugin-tsdoc';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-    { ignores: ['dist/', 'coverage/'] },
+    { ignores: ['dist/'] },
     js.configs.recommended,
     // TypeScript-aware rules, including ones that use type information
     // (e.g. promises that are never awaited)
@@ -41,7 +41,8 @@ export default defineConfig(
         rules: { 'tsdoc/syntax': 'error' },
     },
     {
-        // plain JavaScript config files aren't part of the TypeScript project
+        // plain JavaScript files (config and package smoke tests) aren't part
+        // of the TypeScript project
         files: ['**/*.js'],
         extends: [tseslint.configs.disableTypeChecked],
     },
