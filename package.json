@@ -49,10 +49,23 @@
     "test:package": "npm run build && node --test test/package/*.test.js",
     "coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/*.test.ts",
     "typecheck": "tsc",
-    "check": "npm run typecheck && npm run coverage && npm run test:package"
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run coverage && npm run test:package"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
-    "typescript": "~6.0.3"
+    "eslint": "^10.16.0",
+    "eslint-plugin-tsdoc": "^0.5.4",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "overrides": {
+    "eslint-plugin-tsdoc": {
+      "@typescript-eslint/utils": "$typescript-eslint"
+    }
   }
 }
