@@ -2,13 +2,6 @@
   "name": "stream-chunker",
   "version": "1.2.8",
   "description": "A transform stream which chunks incoming data into chunkSize byte chunks",
-  "main": "index.js",
-  "scripts": {
-    "test": "npm run lint && tape test/*",
-    "lint": "jshint **.js",
-    "cover": "istanbul cover tape test/*",
-    "coveralls": "npm run cover -- --report lcovonly && cat ./coverage/lcov.info | coveralls"
-  },
   "keywords": [
     "stream",
     "chunk",
@@ -22,24 +15,44 @@
   ],
   "author": "Kristian Lyngbaek",
   "license": "MIT",
-  "dependencies": {
-    "through2": "~2.0.0"
-  },
-  "devDependencies": {
-    "chunky": "~0.0.0",
-    "concat-stream": "~1.5.0",
-    "coveralls": "^2.11.6",
-    "istanbul": "^0.4.2",
-    "jshint": "^2.9.1",
-    "loremipstream": "~0.0.3 ",
-    "tape": "~4.4.0"
-  },
   "repository": {
     "type": "git",
-    "url": "git@github.com:klyngbaek/stream-chunker.git"
+    "url": "git+https://github.com/klyngbaek/stream-chunker.git"
   },
   "bugs": {
     "url": "https://github.com/klyngbaek/stream-chunker/issues"
   },
-  "homepage": "https://github.com/klyngbaek/stream-chunker"
+  "homepage": "https://github.com/klyngbaek/stream-chunker",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run check",
+    "test": "node --test test/*.test.ts",
+    "test:package": "npm run build && node --test test/package/*.test.js",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 test/*.test.ts",
+    "typecheck": "tsc",
+    "check": "npm run typecheck && npm run coverage && npm run test:package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "~6.0.3"
+  }
 }
