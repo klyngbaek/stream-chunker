@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  # pushes to master (tag pushes are skipped: the tagged commit was already
+  # tested on master)
+  push:
+    branches: [master]
+  # pull requests, including ones from forks
+  pull_request:
+
+permissions:
+  contents: read
+
+# The jobs run the same scripts as `npm run check` in package.json, split
+# up so the tests run on every Node version. Keep the two in sync.
+jobs:
+  # Code quality checks don't depend on the Node version: run them once.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 24, 26]
+        include:
+          # Oldest supported version (package.json engines). It can only run
+          # the TypeScript tests with type stripping turned on explicitly.
+          - node-version: '22.12'
+            node-options: --experimental-strip-types
+    env:
+      NODE_OPTIONS: ${{ matrix.node-options }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:package
+      - run: npm run coverage
+        if: matrix.node-version == 26
